@@ -1,0 +1,15 @@
+@model IEnumerable<aznews.Models.tblMenu>
+
+<ul class="nav flex-column" id="sidebar-nav">
+    @if (Model != null)
+    {
+        @foreach (var item in Model.Where(m => m.ItemLevel == 1 && m.IsActive == true).OrderBy(m => m.ItemOrder))
+        {
+            <li class="nav-item">
+                <a class="nav-link collapsed" href="/@item.ControllerName/@item.ActionName">
+                    <i class="bi bi-circle"></i><span>@item.ItemName</span>
+                </a>
+            </li>
+        }
+    }
+</ul>

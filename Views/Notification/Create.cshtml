@@ -1,0 +1,44 @@
+@model aznews.Models.NotificationModel
+
+<div class="container-fluid p-4">
+    <div class="pagetitle mb-3">
+        <h2>Quản lý thông báo &gt; Thêm mới thông báo</h2>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded">
+        <div class="card-body p-4">
+            <form asp-action="Create" method="post">
+
+                <div class="mb-3">
+                    <label asp-for="Title" class="form-label">Tiêu đề thông báo</label>
+                    <input asp-for="Title" class="form-control" placeholder="Nhập tiêu đề thông báo..." />
+                    <span asp-validation-for="Title" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3 d-flex align-items-center gap-2">
+                    <label asp-for="TargetType" class="form-label mb-0">Đối tượng nhận (TargetType)</label>
+                    <select asp-for="TargetType" class="form-select w-auto">
+                        <option value="Student">Học sinh (Student)</option>
+                        <option value="Teacher">Giáo viên (Teacher)</option>
+                        <option value="All">Tất cả (All)</option>
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Content" class="form-label">Nội dung chi tiết</label>
+                    <textarea asp-for="Content" class="form-control" rows="7"
+                              placeholder="Nhập nội dung chi tiết thông báo"></textarea>
+                    <span asp-validation-for="Content" class="text-danger"></span>
+                </div>
+
+                <a asp-action="Index" class="btn btn-lg btn-warning p-2 me-1">
+                    <i class="bi bi-arrow-left-circle"></i> Quay lại
+                </a>
+                <button type="submit" class="btn btn-lg p-2 text-white" style="background-color: #4154f1;">
+                    <i class="bi bi-file-plus-fill"></i> Lưu thông tin
+                </button>
+
+            </form>
+        </div>
+    </div>
+</div>

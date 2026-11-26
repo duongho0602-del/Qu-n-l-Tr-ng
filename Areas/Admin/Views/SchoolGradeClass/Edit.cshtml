@@ -1,0 +1,47 @@
+@model aznews.Models.tblSchoolGradeClass
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h2>Sửa trường-khối-lớp</h2>
+    </div>
+    <div class="container shadow p-5">
+        <form method="Post" asp-action="Edit">
+            <input type="hidden" asp-for="ID" />
+            <div class="form-row">
+                <div class="form-group col-md-6 mb-3">
+                    <label>Tên trường</label>
+                    <input type="text" class="form-control" asp-for="SchoolName">
+                    <span asp-validation-for="SchoolName" class="alert-danger"></span>
+                </div>
+                <div class="form-group col-md-6 mb-3">
+                    <label>Khối</label>
+                    <input type="text" class="form-control" asp-for="GradeName">
+                    <span asp-validation-for="GradeName" class="alert-danger"></span>
+                </div>
+                <div class="form-group col-md-6 mb-3">
+                    <label>Lớp</label>
+                    <input type="text" class="form-control" asp-for="ClassName">
+                    <span asp-validation-for="ClassName" class="alert-danger"></span>
+                </div>
+                <div class="form-group col-md-6 mb-3">
+                    <label>Khóa</label>
+                    <input type="text" class="form-control" asp-for="SchoolYear">
+                </div>
+                <div class="form-group col-md-6 mb-3">
+                    <label>
+                        @Html.CheckBox("IsActive", Model.IsActive) Visible
+                    </label>
+                </div>
+            </div>
+            <a asp-controller="SchoolGradeClass" asp-action="Index" class="btn btn-lg btn-warning p-2">
+                <i class="bi bi-arrow-left-circle"></i> Quay Lại
+            </a>
+            <button type="submit" class="btn btn-lg btn-primary p-2">
+                <i class="bi bi-file-plus-fill"></i> Lưu thông tin
+            </button>
+        </form>
+    </div>
+</main>

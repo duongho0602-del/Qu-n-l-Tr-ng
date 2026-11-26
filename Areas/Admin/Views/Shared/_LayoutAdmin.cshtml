@@ -1,0 +1,69 @@
+@using aznews.Utilities;
+<!doctype html>
+<html class="no-js" lang="vi">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <title>Quản trị - EduLink</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="shortcut icon" type="image/x-icon" href="~/admin/assets/img/favicon.ico">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- CSS here -->
+    <link rel="stylesheet" href="~/assets/css/bootstrap.min.css">
+    <link rel="stylesheet" href="~/assets/css/fontawesome-all.min.css">
+    <link rel="stylesheet" href="~/assets/css/edulink.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        /* Chữ nút luôn hiện: .edu a { color } không được ghi đè .btn-primary / .btn-danger */
+        .edu a.btn-primary, .edu a.btn-primary:hover, .edu a.btn-primary:focus,
+        .edu a.btn-danger, .edu a.btn-danger:hover, .edu a.btn-danger:focus { color: #fff !important; }
+    </style>
+</head>
+
+<body class="edu">
+    <div class="d-flex">
+        <aside class="edu-side d-none d-lg-flex flex-column">
+            <div class="logo"><i class="fas fa-graduation-cap"></i>EduLink</div>
+            <span class="badge b-p align-self-start my-2">Quản trị viên</span>
+            @await Component.InvokeAsync("AdminMenu")
+            <div class="mt-auto">
+                <div class="help mb-3">
+                    <i class="fas fa-headset"></i>
+                    <b class="d-block my-1">Luôn sẵn sàng hỗ trợ</b>
+                    <span class="text-muted">Trung tâm trợ giúp dành cho bạn.</span><br>
+                    <a href="#">Liên hệ hỗ trợ ↗</a>
+                </div>
+                <!-- Nút Đăng xuất đã trỏ đúng về action Logout -->
+                <a href="/Admin/Home/Logout" class="nav-link text-muted">
+                    <i class="fas fa-sign-out-alt fa-fw"></i> Đăng xuất
+                </a>
+            </div>
+        </aside>
+
+        <div class="flex-grow-1" style="min-width:0">
+            <div class="edu-top d-flex align-items-center">
+                <b class="mr-3">Không gian quản trị</b>
+                <input class="form-control flex-grow-1" placeholder="Tìm kiếm học sinh, lớp học, thông báo...">
+                
+                <!-- Phần hiển thị tên người dùng động theo tài khoản đang đăng nhập -->
+                <div class="ml-auto d-flex align-items-center pl-3">
+                    <i class="far fa-bell mr-3"></i>
+                    <span class="av mr-2">@(string.IsNullOrEmpty(Functions.AdminUserName) ? "AD" : Functions.AdminUserName.Substring(0, 1).ToUpper())</span>
+                    <span>@(string.IsNullOrEmpty(Functions.AdminUserName) ? "Chưa đăng nhập" : Functions.AdminUserName)</span>
+                </div>
+            </div>
+
+            @RenderBody()
+        </div>
+    </div>
+
+    <!-- JS here -->
+    <script src="~/assets/js/vendor/jquery-1.12.4.min.js"></script>
+    <script src="~/assets/js/popper.min.js"></script>
+    <script src="~/assets/js/bootstrap.min.js"></script>
+    <script src="~/assets/js/edulink.js"></script>
+</body>
+
+</html>

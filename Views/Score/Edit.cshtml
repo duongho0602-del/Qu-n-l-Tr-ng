@@ -1,0 +1,17 @@
+@model aznews.Models.tblScore
+<main class="container-fluid p-4">
+    <div class="mb-3">
+        <h1 class="mb-1">Sửa điểm</h1>
+        <p class="text-muted mb-0">Cập nhật điểm đã nhập.</p>
+    </div>
+    <div class="card">
+        <div class="card-body">
+            <form method="post" asp-controller="Score" asp-action="Edit">
+                <input type="hidden" asp-for="ScoreID" />
+                <partial name="_ScoreFields" model="Model" />
+                <a class="btn btn-light" asp-controller="Score" asp-action="Index">← Quay lại</a>
+                <button type="submit" class="btn btn-primary">Cập nhật</button>
+            </form>
+        </div>
+    </div>
+</main>

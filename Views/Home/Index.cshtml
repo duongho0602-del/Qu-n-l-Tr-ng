@@ -1,0 +1,204 @@
+﻿@model aznews.Models.TeacherDashboardViewModel
+@using aznews.Models
+@{
+    ViewData["Title"] = "Tổng quan";
+}
+<main class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap">
+        <div>
+            <h1 class="mb-1">Chào @Model.TeacherName, một ngày dạy tốt!</h1>
+            <p class="text-muted mb-0">@Model.TodayText • Bạn có @Model.Lessons.Count tiết dạy hôm nay • Học kỳ: @Model.SemesterLabel</p>
+        </div>
+        <div>
+            <a class="btn btn-light mr-2" href="/Score/Summary">Bảng điểm tổng hợp</a>
+            <a class="btn btn-primary" href="/Score/Create">+ Nhập điểm</a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-6 col-xl-3 mb-3">
+            <div class="card h-100"><div class="card-body kpi">
+                <i class="fas fa-chalkboard-teacher"></i><small class="text-muted">Tiết dạy hôm nay</small>
+                <b>@Model.Lessons.Count</b><small class="text-muted">@(Model.Scoped ? "Phụ trách " + Model.ClassCount + " lớp" : Model.ClassCount + " lớp trong trường")</small>
+            </div></div>
+        </div>
+        <div class="col-6 col-xl-3 mb-3">
+            <div class="card h-100"><div class="card-body kpi">
+                <i class="fas fa-user-friends"></i><small class="text-muted">Học sinh</small>
+                <b>@Model.StudentCount</b><small class="text-muted">@Model.StudentsWithScores học sinh đã có điểm học kỳ này</small>
+            </div></div>
+        </div>
+        <div class="col-6 col-xl-3 mb-3">
+            <div class="card h-100"><div class="card-body kpi">
+                <i class="fas fa-chart-line"></i><small class="text-muted">Điểm TB học kỳ</small>
+                <b>@(Model.SemesterAvg.HasValue ? ScoreHelper.Fmt(Model.SemesterAvg) : "—")</b>
+                <small class="text-muted">@(Model.SemesterAvg.HasValue ? "Học lực: " + ScoreHelper.Classify(Model.SemesterAvg) : "Chưa có dữ liệu")</small>
+            </div></div>
+        </div>
+        <div class="col-6 col-xl-3 mb-3">
+            <div class="card h-100"><div class="card-body kpi">
+                <i class="fas fa-edit"></i><small class="text-muted">Hoàn thành nhập điểm</small>
+                <b>@Model.CompletionPercent%</b>
+                <small class="text-muted">@Math.Max(0, Model.StudentCount - Model.StudentsWithScores) học sinh chưa có điểm</small>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-lg-8 mb-3 mb-lg-0">
+            <div class="card h-100"><div class="card-body">
+                <div class="d-flex justify-content-between mb-3">
+                    <div><h5 class="mb-0">Lịch dạy hôm nay</h5><small class="text-muted">@Model.TodayText • @Model.Lessons.Count tiết</small></div>
+                    <a href="/Timetable/Index">Xem cả tuần →</a>
+                </div>
+                @if (Model.Lessons.Count == 0)
+                {
+                    <p class="text-muted mb-0">Hôm nay bạn không có tiết dạy nào.</p>
+                }
+                @foreach (var l in Model.Lessons)
+                {
+                    var info = string.Join(" • ", new[] { string.IsNullOrEmpty(l.ClassName) ? "" : "Lớp " + l.ClassName, string.IsNullOrEmpty(l.Room) ? "" : "P." + l.Room, l.Note }.Where(x => !string.IsNullOrEmpty(x)));
+                    <div class="row-item">
+                        <div class="t"><b>Tiết @l.Period</b><br><span class="text-muted">@l.Session</span></div>
+                        <div class="s"><b>@l.SubjectName</b><br><small class="text-muted">@info</small></div>
+                    </div>
+                }
+            </div></div>
+        </div>
+        <div class="col-lg-4 mb-3 mb-lg-0">
+            <div class="card mb-3"><div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <div><h5 class="mb-0">Chuyên cần hôm nay</h5><small class="text-muted">@(Model.Scoped ? "Các lớp phụ trách" : "Toàn trường")</small></div>
+                    <a href="/Attendance/Index">Điểm danh →</a>
+                </div>
+                @if (Model.Attendance.Total == 0)
+                {
+                    <p class="text-muted mb-0">Chưa có dữ liệu điểm danh hôm nay.</p>
+                }
+                else
+                {
+                    <b class="text-success" style="font-size:26px">@ScoreHelper.Fmt(Model.Attendance.Rate, "0.#")%</b>
+                    <p class="text-muted mb-0"><small>@Model.Attendance.Present có mặt • @Model.Attendance.Late đi trễ • @Model.Attendance.Excused vắng có phép • @Model.Attendance.Unexcused vắng không phép</small></p>
+                }
+            </div></div>
+            <div class="card"><div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <h5 class="mb-0">Thông báo</h5><a href="/Notification/Index">Tất cả →</a>
+                </div>
+                @if (Model.Notices.Count == 0)
+                {
+                    <p class="text-muted mb-0">Chưa có thông báo.</p>
+                }
+                @foreach (var n in Model.Notices)
+                {
+                    <div class="bub l"><b>@n.Title</b><br>@n.Content<br><small class="text-muted">@n.DateText • @n.Target</small></div>
+                }
+            </div></div>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-lg-8 mb-3 mb-lg-0">
+            <div class="card h-100"><div class="card-body">
+                <div class="d-flex justify-content-between mb-3">
+                    <div><h5 class="mb-0">Lớp học</h5><small class="text-muted">Số liệu học kỳ @Model.SemesterLabel</small></div>
+                    <a href="/Score/Index">Sổ điểm →</a>
+                </div>
+                @if (Model.Classes.Count == 0)
+                {
+                    <p class="text-muted mb-0">Chưa có lớp học nào.</p>
+                }
+                else
+                {
+                    <div style="overflow-x:auto">
+                    <table class="table table-sm">
+                        <tr><th>Lớp<th>Năm học<th>Sĩ số<th>Số đầu điểm<th>Điểm TB<th></tr>
+                        @foreach (var c in Model.Classes)
+                        {
+                            <tr>
+                                <td><b>@c.ClassName</b></td>
+                                <td>@c.SchoolYear</td>
+                                <td>@c.StudentCount</td>
+                                <td>@c.ScoreCount</td>
+                                <td>@if (c.Avg.HasValue) { <span class="badge b-g">@ScoreHelper.Fmt(c.Avg)</span> } else { <span class="text-muted">—</span> }</td>
+                                <td><a href="/Score/Summary?classId=@c.ClassId&semesterId=@Model.SemesterId">Bảng điểm →</a></td>
+                            </tr>
+                        }
+                    </table>
+                    </div>
+                }
+            </div></div>
+        </div>
+        <div class="col-lg-4 mb-3 mb-lg-0">
+            <div class="card h-100"><div class="card-body">
+                <div class="mb-3"><h5 class="mb-0">Xếp loại học lực</h5><small class="text-muted">Theo điểm TB chung của từng học sinh</small></div>
+                @foreach (var b in Model.Buckets)
+                {
+                    <div class="d-flex align-items-center my-2">
+                        <span class="text-muted" style="width:90px">@b.Label</span>
+                        <div class="progress flex-grow-1 mx-2" style="height:7px"><div class="progress-bar @b.Css" style="width:@(b.Percent)%"></div></div>
+                        <b>@b.Count</b>
+                    </div>
+                }
+                @if (Model.StudentsWithScores == 0)
+                {
+                    <p class="text-muted mt-3 mb-0">Chưa có điểm trong học kỳ này.</p>
+                }
+            </div></div>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-lg-8 mb-3 mb-lg-0">
+            <div class="card h-100"><div class="card-body">
+                <div class="d-flex justify-content-between mb-3">
+                    <div>
+                        <h5 class="mb-0">@(Model.MyScoreCount > 0 ? "Điểm bạn nhập gần đây" : "Điểm nhập gần đây")</h5>
+                        <small class="text-muted">@(Model.HasTeacherProfile ? "Bạn đã nhập " + Model.MyScoreCount + " đầu điểm" : "Tài khoản chưa liên kết hồ sơ giáo viên")</small>
+                    </div>
+                    <a href="/Score/Index">Xem tất cả →</a>
+                </div>
+                @if (Model.Recent.Count == 0)
+                {
+                    <p class="text-muted mb-0">Chưa có điểm nào được nhập.</p>
+                }
+                else
+                {
+                    <div style="overflow-x:auto">
+                    <table class="table table-sm">
+                        <tr><th>Học sinh<th>Lớp<th>Môn<th>Loại điểm<th>Điểm<th>Ngày</tr>
+                        @foreach (var r in Model.Recent)
+                        {
+                            <tr>
+                                <td><b>@r.StudentName</b><br><small class="text-muted">@r.StudentCode</small></td>
+                                <td>@r.ClassName</td>
+                                <td>@r.SubjectName</td>
+                                <td><small>@r.TypeName</small></td>
+                                <td><span class="badge b-g">@ScoreHelper.Fmt(r.Value)</span></td>
+                                <td><small>@r.DateText</small></td>
+                            </tr>
+                        }
+                    </table>
+                    </div>
+                }
+            </div></div>
+        </div>
+        <div class="col-lg-4 mb-3 mb-lg-0">
+            <div class="card h-100"><div class="card-body">
+                <div class="mb-3"><h5 class="mb-0">Điểm TB theo môn</h5><small class="text-muted">Học kỳ @Model.SemesterLabel</small></div>
+                @if (Model.Subjects.Count == 0)
+                {
+                    <p class="text-muted mb-0">Chưa có dữ liệu.</p>
+                }
+                @foreach (var s in Model.Subjects)
+                {
+                    <div class="d-flex align-items-center my-2">
+                        <span class="text-muted text-truncate" style="width:90px" title="@s.Name">@s.Name</span>
+                        <div class="progress flex-grow-1 mx-2" style="height:7px"><div class="progress-bar bg-success" style="width:@((int)Math.Round((s.Avg ?? 0) * 10))%"></div></div>
+                        <b>@ScoreHelper.Fmt(s.Avg)</b>
+                    </div>
+                }
+            </div></div>
+        </div>
+    </div>
+</main>

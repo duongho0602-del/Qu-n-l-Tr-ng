@@ -1,0 +1,57 @@
+@model IEnumerable<aznews.Models.tblSchoolGradeClass>
+
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    int stt = 1;
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h2>Quản lý Trường - Khối - Lớp</h2>
+    </div>
+
+    <p>
+        <a class="btn btn-success mb-3" href="/Admin/SchoolGradeClass/Create" style="color: #ffffff !important;">
+            <i class="bi bi-file-earmark-text me-1"></i> Thêm mới
+        </a>
+    </p>
+
+    <div class="card recent-sales overflow-auto">
+        <div class="card-body mt-4">
+            <table class="table table-borderless datatable">
+                <thead>
+                    <tr>
+                        <th scope="col">STT</th>
+                        <th scope="col">Tên trường</th>
+                        <th scope="col">Khối</th>
+                        <th scope="col">Lớp</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col">Chức năng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <th scope="row">@(stt++)</th>
+                            <td>@item.SchoolName</td>
+                            <td>@item.GradeName</td>
+                            <td>@item.ClassName</td>
+                            <td>@(item.IsActive == true ? "Hiển thị" : "Ẩn")</td>
+                            <td>
+                                <a asp-action="Edit" asp-route-id="@item.ID" class="btn btn-primary btn-sm"
+                                   style="color: #ffffff !important;" title="Sửa">
+                                    <i class="bi bi-pencil-square" style="color: #ffffff !important;"></i> Sửa
+                                </a>
+                                <a asp-action="Delete" asp-route-id="@item.ID" class="btn btn-danger btn-sm"
+                                   style="color: #ffffff !important;" title="Xóa">
+                                    <i class="bi bi-trash" style="color: #ffffff !important;"></i> Xóa
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>

@@ -1,0 +1,147 @@
+@model List<aznews.Areas.Admin.Models.tblTimetable>
+@{
+    ViewData["Title"] = "Thời khóa biểu giáo viên";
+
+    var days = new[] { 2, 3, 4, 5, 6, 7 };
+    var dayNames = new Dictionary<int, string>
+    {
+        { 2, "Thứ 2" }, { 3, "Thứ 3" }, { 4, "Thứ 4" },
+        { 5, "Thứ 5" }, { 6, "Thứ 6" }, { 7, "Thứ 7" }
+    };
+
+    // Hôm nay là thứ mấy (Thứ 2 = 2 ... Chủ nhật = 8)
+    int dow = (int)DateTime.Now.DayOfWeek;
+    int today = dow == 0 ? 8 : dow + 1;
+
+    // Bảng màu: { nền, viền, chữ }
+    var palette = new[]
+    {
+        new[] { "#e0ecff", "#4f8df5", "#1d4ed8" },
+        new[] { "#fde8ef", "#ec5d8a", "#be185d" },
+        new[] { "#e2f7ea", "#34b36b", "#15803d" },
+        new[] { "#fff1d6", "#f5a524", "#b45309" },
+        new[] { "#efe5ff", "#9b6cf0", "#6d28d9" },
+        new[] { "#dcf6f8", "#22b5c4", "#0e7490" },
+        new[] { "#ffe6dd", "#f4724a", "#c2410c" },
+        new[] { "#eef2d8", "#94b22e", "#4d7c0f" }
+    };
+
+    // Các ô đã bị khối gộp chiếm chỗ
+    var skip = new HashSet<(int, int)>();
+}
+
+<style>
+    .tkb-wrap { padding: 16px 20px; }
+    .tkb-title { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+    .tkb-sub { color: #6b7280; margin-bottom: 16px; font-size: 14px; }
+    .tkb-scroll { overflow-x: auto; border-radius: 14px; box-shadow: 0 2px 12px rgba(0,0,0,.08); background: #fff; }
+    .tkb { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 860px; }
+    .tkb th, .tkb td { border-right: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; text-align: center; }
+    .tkb thead th { background: #1e40af; color: #fff; padding: 12px 6px; font-size: 14px; font-weight: 600; }
+    .tkb thead th.today { background: #f59e0b; color: #1f2937; }
+    .tkb thead th:first-child { border-top-left-radius: 14px; }
+    .tkb thead th:last-child { border-top-right-radius: 14px; }
+    .tkb td.session { width: 46px; font-weight: 700; letter-spacing: 1px; color: #fff; }
+    .tkb td.session span { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; }
+    .tkb td.morning { background: #f59e0b; }
+    .tkb td.afternoon { background: #6366f1; }
+    .tkb td.period { width: 56px; background: #f3f4f6; font-weight: 700; color: #374151; }
+    .tkb td.cell { height: 58px; min-width: 120px; padding: 3px; background: #fff; }
+    .tkb td.cell.today { background: #fffbeb; }
+    .tkb tr.end-session td { border-bottom: 3px solid #cbd5e1; }
+    .tkb tr:last-child td { border-bottom: none; }
+    .tkb td:last-child { border-right: none; }
+
+    .tkb .block {
+        height: 100%; border-radius: 10px; padding: 6px 8px;
+        background: var(--bg); border-left: 5px solid var(--bd); color: var(--tx);
+        display: flex; flex-direction: column; justify-content: center; align-items: center;
+        text-align: center; transition: transform .15s, box-shadow .15s;
+    }
+    .tkb .block:hover { transform: scale(1.03); box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+    .tkb .block .subj { font-weight: 700; font-size: 14px; }
+    .tkb .block .meta { font-size: 12px; color: #374151; margin-top: 2px; }
+    .tkb .block .note { font-size: 11px; color: #6b7280; font-style: italic; margin-top: 2px; }
+    .tkb .block .span { font-size: 11px; font-style: italic; color: #4b5563; margin-top: 4px; }
+</style>
+
+<div class="tkb-wrap">
+    <div class="tkb-title">Thời khóa biểu giáo viên</div>
+    <div class="tkb-sub">Buổi sáng: tiết 1 - 5 &nbsp;|&nbsp; Buổi chiều: tiết 6 - 10</div>
+
+    <div class="tkb-scroll">
+        <table class="tkb">
+            <thead>
+                <tr>
+                    <th colspan="2">Tiết</th>
+                    @foreach (var d in days)
+                    {
+                        <th class="@(d == today ? "today" : "")">@dayNames[d]</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @for (int p = 1; p <= 10; p++)
+                {
+                    <tr class="@(p == 5 || p == 10 ? "end-session" : "")">
+                        @if (p == 1)
+                        {
+                            <td class="session morning" rowspan="5"><span>SÁNG</span></td>
+                        }
+                        else if (p == 6)
+                        {
+                            <td class="session afternoon" rowspan="5"><span>CHIỀU</span></td>
+                        }
+
+                        <td class="period">@p</td>
+
+                        @foreach (var d in days)
+                        {
+                            if (skip.Contains((d, p)))
+                            {
+                                continue;
+                            }
+
+                            var item = Model.FirstOrDefault(x => x.DayOfWeek == d && x.Period == p);
+
+                            if (item == null)
+                            {
+                                <td class="cell @(d == today ? "today" : "")"></td>
+                                continue;
+                            }
+
+                            // Gộp các tiết liền nhau cùng môn/lớp/phòng (trong cùng buổi)
+                            int span = 1;
+                            int sessionEnd = p <= 5 ? 5 : 10;
+                            while (p + span <= sessionEnd &&
+                                   Model.Any(x => x.DayOfWeek == d
+                                               && x.Period == p + span
+                                               && x.SubjectName == item.SubjectName
+                                               && x.ClassID == item.ClassID
+                                               && x.Room == item.Room))
+                            {
+                                skip.Add((d, p + span));
+                                span++;
+                            }
+
+                            var name = item.SubjectName ?? "";
+                            var c = palette[name.Sum(ch => (int)ch) % palette.Length];
+
+                            <td class="cell @(d == today ? "today" : "")" rowspan="@span">
+                                <div class="block" style="--bg:@c[0];--bd:@c[1];--tx:@c[2]">
+                                    <div class="subj">@item.SubjectName</div>
+                                    <div class="meta">@(item.ClassName ?? ("Lớp " + item.ClassID)) - Phòng @item.Room</div>
+                                    @if (!string.IsNullOrEmpty(item.Note))
+                                    {
+                                        <div class="note">@item.Note</div>
+                                    }
+                                    <div class="span">@span tiết (@p - @(p + span - 1))</div>
+                                </div>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

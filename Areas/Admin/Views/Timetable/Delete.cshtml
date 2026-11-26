@@ -1,0 +1,37 @@
+@model aznews.Areas.Admin.Models.tblTimetable
+
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h2>Xóa tiết học</h2>
+    </div>
+
+    <div class="card">
+        <div class="card-body mt-4">
+            <h5 class="text-danger mb-3">Bạn có chắc muốn xóa tiết học này?</h5>
+            <dl class="row">
+                <dt class="col-sm-2">Lớp</dt>
+                <dd class="col-sm-10">@ViewBag.ClassName</dd>
+                <dt class="col-sm-2">Giáo viên</dt>
+                <dd class="col-sm-10">@ViewBag.TeacherName</dd>
+                <dt class="col-sm-2">Thứ</dt>
+                <dd class="col-sm-10">Thứ @Model.DayOfWeek</dd>
+                <dt class="col-sm-2">Tiết</dt>
+                <dd class="col-sm-10">Tiết @Model.Period</dd>
+                <dt class="col-sm-2">Môn học</dt>
+                <dd class="col-sm-10">@Model.SubjectName</dd>
+                <dt class="col-sm-2">Phòng</dt>
+                <dd class="col-sm-10">@Model.Room</dd>
+            </dl>
+
+            <form asp-action="Delete" method="post">
+                <input type="hidden" asp-for="ID" />
+                <button type="submit" class="btn btn-danger" style="color: #ffffff !important;">Xóa</button>
+                <a href="/Admin/Timetable/Index" class="btn btn-secondary">Quay lại</a>
+            </form>
+        </div>
+    </div>
+</main>

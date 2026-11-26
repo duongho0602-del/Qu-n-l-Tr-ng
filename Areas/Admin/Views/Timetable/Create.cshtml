@@ -1,0 +1,93 @@
+@model aznews.Areas.Admin.Models.tblTimetable
+
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h2>Thêm tiết học</h2>
+    </div>
+
+    <div class="card">
+        <div class="card-body mt-4">
+            <form asp-action="Create" method="post">
+                <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+                <div class="row mb-3">
+                    <label asp-for="ClassID" class="col-sm-2 col-form-label"></label>
+                    <div class="col-sm-6">
+                        <select asp-for="ClassID" class="form-select" asp-items="(SelectList)ViewBag.Classes"></select>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <label asp-for="TeacherUserID" class="col-sm-2 col-form-label"></label>
+                    <div class="col-sm-6">
+                        <select asp-for="TeacherUserID" class="form-select"
+                                asp-items="(SelectList)ViewBag.Teachers"></select>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <label asp-for="DayOfWeek" class="col-sm-2 col-form-label"></label>
+                    <div class="col-sm-6">
+                        <select asp-for="DayOfWeek" class="form-select" asp-items="(SelectList)ViewBag.Days"></select>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <label class="col-sm-2 col-form-label">Tiết</label>
+                    <div class="col-sm-6">
+                        @for (int i = 1; i <= 10; i++)
+                        {
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" name="periods" value="@i" id="period@(i)" />
+                                <label class="form-check-label" for="period@(i)">@i</label>
+                            </div>
+                        }
+                        <div class="form-text">Tick nhiều tiết nếu môn học kéo dài nhiều tiết liền (ví dụ tiết 1 và 2).
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <label asp-for="SubjectName" class="col-sm-2 col-form-label"></label>
+                    <div class="col-sm-6">
+                        <input asp-for="SubjectName" class="form-control" />
+                        <span asp-validation-for="SubjectName" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <label asp-for="Room" class="col-sm-2 col-form-label"></label>
+                    <div class="col-sm-6">
+                        <input asp-for="Room" class="form-control" />
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <label asp-for="Note" class="col-sm-2 col-form-label"></label>
+                    <div class="col-sm-6">
+                        <input asp-for="Note" class="form-control" />
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-sm-6 offset-sm-2">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="IsActive" name="IsActive" value="true"
+                            @(Model.IsActive == true ? "checked" : "") />
+                            <input type="hidden" name="IsActive" value="false" />
+                            <label class="form-check-label" for="IsActive">Hiển thị</label>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-success" style="color: #ffffff !important;">Lưu</button>
+                <a href="/Admin/Timetable/Index" class="btn btn-secondary" style="color: #ffffff !important;">Quay
+                    lại</a>
+                </form>
+            </div>
+        </div>
+    </main>

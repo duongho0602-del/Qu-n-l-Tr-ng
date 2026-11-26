@@ -1,0 +1,81 @@
+@model IEnumerable<aznews.Models.NotificationModel>
+
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h2>Quản lý thông báo</h2>
+        <div class="row mt-3">
+            <div class="col-4">
+                <a type="button" class="btn text-white fw-bold shadow-sm" style="background-color: #198754;" asp-area="Admin" asp-controller="Notification" asp-action="Create">
+                    <i class="bi bi-file-earmark-text me-1"></i> Thêm mới thông báo
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <section class="section dashboard mt-4">
+        <div class="row">
+            <div class="col-12">
+                <div class="card recent-sales overflow-auto shadow-sm border-0">
+                    <div class="card-body mt-4">
+                        <table class="table table-borderless datatable align-middle">
+                            <thead>
+                                <tr class="table-light text-uppercase fs-7 text-secondary">
+                                    <th class="text-center" style="width: 5%;">ID</th>
+                                    <th class="text-start" style="width: 20%;">Tiêu đề</th>
+                                    <!-- Ép cứng chiều rộng cột Nội dung để buộc khung cuộn hoạt động -->
+                                    <th class="text-start" style="width: 40%;">Nội dung</th>
+                                    <th class="text-center" style="width: 15%;">Đối tượng</th>
+                                    <th class="text-center" style="width: 12%;">Ngày tạo</th>
+                                    <th class="text-center" style="width: 8%;">Chức năng</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model != null)
+                                {
+                                    @foreach (var item in Model)
+                                    {
+                                        <tr>
+                                            <td class="text-center fw-bold text-dark">@item.NotificationId</td>
+                                            <td class="text-start text-primary fw-semibold">
+                                                <a asp-controller="Notification" asp-action="Details" asp-route-id="@item.NotificationId" class="text-decoration-none">
+                                                    @item.Title
+                                                </a>
+                                            <td class="text-start text-muted" style="width: 35%;">
+                                                <!-- Khung chứa nội dung có thanh cuộn dọc độc lập, không làm tràn bảng -->
+                                                <div style="max-height: 100px; width: 100%; overflow-y: auto; overflow-x: hidden; word-break: break-word; white-space: pre-line; padding: 4px 8px; border: 1px solid #f0f0f0; background-color: #fafafa; border-radius: 4px;">
+                                                    @item.Content
+                                                </div>
+                                            </td>
+                                                <td class="text-center">
+                                                <span class="badge bg-info text-dark px-2 py-1">@item.TargetType</span>
+                                            </td>
+                                            <td class="text-center text-secondary">@item.CreatedDate.ToString("dd/MM/yyyy HH:mm")</td>
+                                            <td class="text-center" style="white-space: nowrap;">
+                                                <a asp-controller="Notification" asp-action="Edit" asp-route-id="@item.NotificationId" 
+                                                   class="btn btn-sm text-white shadow-sm me-1" 
+                                                   style="background-color: #4154f1;" 
+                                                   title="Sửa thông báo">
+                                                    <i class="bi bi-pencil-square"></i> Sửa
+                                                </a>
+                                                <a asp-controller="Notification" asp-action="Delete" asp-route-id="@item.NotificationId" 
+                                                   class="btn btn-sm text-white shadow-sm" 
+                                                   style="background-color: #dc3545;" 
+                                                   title="Xóa thông báo">
+                                                    <i class="bi bi-trash"></i> Xóa
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>

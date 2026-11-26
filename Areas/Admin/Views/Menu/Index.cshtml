@@ -1,0 +1,61 @@
+@model IList<aznews.Models.tblMenu>
+@{ Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml"; }
+
+<style>
+    .btn-add-menu {
+        background: #22a35a; color: #fff !important; border: none; border-radius: 10px;
+        padding: 10px 18px; font-weight: 600; display: inline-flex; align-items: center;
+        gap: 6px; text-decoration: none;
+    }
+    .btn-add-menu i, .btn-add-menu span { color: #fff !important; }
+    .btn-add-menu:hover { background: #1b8a4a; color: #fff !important; }
+    .btn-act {
+        width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center;
+        border-radius: 8px; border: none; margin-right: 4px; text-decoration: none;
+    }
+    .btn-act i { color: #fff !important; font-size: 16px; opacity: 1 !important; }
+    .btn-act.edit { background: #4f5bd5; }
+    .btn-act.edit:hover { background: #3f4ab8; }
+    .btn-act.del { background: #e5484d; }
+    .btn-act.del:hover { background: #c93a3f; }
+</style>
+
+<main id="main" class="main">
+    <div class="pagetitle"><h2>Quản lý menu giáo viên</h2></div>
+
+    <a class="btn-add-menu mb-3" asp-area="Admin" asp-controller="Menu" asp-action="Create">
+        <i class="bi bi-plus-circle"></i> Thêm menu
+    </a>
+
+    <div class="card">
+        <div class="card-body mt-4">
+            <table class="table table-borderless datatable">
+                <thead>
+                    <tr>
+                        <th>#</th><th>Tên menu</th><th>Cấp</th><th>Mục cha</th>
+                        <th>Controller</th><th>Action</th><th>Thứ tự</th><th>Hiện</th><th>Chức năng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.TeacherMenuID</td>
+                        <td>@(item.ItemLevel == 2 ? "— " : "")@item.ItemName</td>
+                        <td>@item.ItemLevel</td>
+                        <td>@item.ParentLevel</td>
+                        <td>@item.ControllerName</td>
+                        <td>@item.ActionName</td>
+                        <td>@item.ItemOrder</td>
+                        <td>@item.IsActive</td>
+                        <td>
+                            <a class="btn-act edit" title="Sửa" asp-area="Admin" asp-controller="Menu" asp-action="Edit" asp-route-id="@item.TeacherMenuID"><i class="bi bi-pencil"></i></a>
+                            <a class="btn-act del" title="Xóa" asp-area="Admin" asp-controller="Menu" asp-action="Delete" asp-route-id="@item.TeacherMenuID"><i class="bi bi-trash"></i></a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>

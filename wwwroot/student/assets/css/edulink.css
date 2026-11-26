@@ -1,0 +1,25 @@
+:root{--p:#4f5bd5;--pl:#eef0fd;--ink:#1b2437;--mut:#6b7488;--bd:#e6e9f0;--bg:#f5f6fb;--g:#0f8a74;--gl:#e3f5f0;--o:#d98a1f;--ol:#fdf1dc;--bl:#eaf2ff}
+body.edu{font-family:Inter,system-ui,sans-serif;font-size:13px;color:var(--ink);background:var(--bg)}
+.edu a{color:var(--p)}.edu a:hover{text-decoration:none}.edu .text-muted{color:var(--mut)!important}.edu h1{font-size:24px;font-weight:600}.edu h5{font-size:14px;font-weight:600}
+.edu .btn{font-size:13px;border-radius:8px;font-weight:500}.edu .btn-primary{background:var(--p);border-color:var(--p)}.edu .btn-light{background:#fff;border:1px solid var(--bd)}
+.edu .card{border:1px solid var(--bd);border-radius:12px}.edu .form-control,.edu .input-group-text{border-color:var(--bd);background:#fff;height:42px;border-radius:10px;color:var(--mut)}
+.edu .input-group-prepend .input-group-text{border-right:0;border-radius:10px 0 0 10px}.edu .input-group>.form-control{border-left:0;border-radius:0 10px 10px 0;color:var(--ink)}
+.edu .table th{font-size:10px;text-transform:uppercase;color:var(--mut);background:var(--bg);border:0}.edu .table td{vertical-align:middle;border-color:var(--bd)}
+.edu .badge{padding:5px 8px;font-weight:600;border-radius:6px}.b-p{background:var(--pl);color:var(--p)}.b-g{background:var(--gl);color:var(--g)}.b-o{background:var(--ol);color:var(--o)}
+.logo{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:600}.logo i{background:var(--p);color:#fff;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:14px}
+.auth-hero{color:#fff;min-height:100vh;display:flex;flex-direction:column;justify-content:space-between;padding:32px;background:linear-gradient(180deg,rgba(10,30,50,.1),rgba(10,35,55,.92)),url(../img/edulink/login.jpg) center/cover,#1d4a5c}
+.auth-hero .logo i{background:#fff;color:var(--p)}.auth-hero h1{font-size:36px;font-weight:500;line-height:1.2}.auth-hero b{font-size:20px;font-weight:500;display:block}
+.auth-form{min-height:100vh;display:flex;flex-direction:column;padding:28px 40px;background:#fff}.auth-box{width:100%;max-width:340px;margin:auto}
+.edu .nav-pills{background:var(--bg);border-radius:10px;padding:4px}.edu .nav-pills .nav-link{color:var(--mut);border-radius:8px}.edu .nav-pills .nav-link.active{background:#fff;color:var(--p);box-shadow:0 1px 3px #0001}
+.note{background:var(--bl);color:#3b62b8;padding:12px;border-radius:8px;font-size:11px}
+.edu-side{width:200px;flex:none;background:#fff;border-right:1px solid var(--bd);padding:16px 12px;position:sticky;top:0;height:100vh}
+.edu-side .nav-link{display:flex;align-items:center;gap:10px;color:#454e63;padding:9px 10px;border-radius:8px}.edu-side .nav-link.active{background:var(--pl);color:var(--p);font-weight:600}.edu-side em{margin-left:auto;font-style:normal;background:var(--pl);color:var(--p);border-radius:6px;padding:0 6px;font-size:10px}
+.help{background:var(--pl);border-radius:10px;padding:12px;font-size:11px}
+.edu-top{background:#fff;border-bottom:1px solid var(--bd);padding:10px 24px}.edu-top .form-control{height:34px;background:var(--bg);max-width:440px}
+.av{width:30px;height:30px;border-radius:50%;background:var(--gl);color:var(--g);display:grid;place-items:center;font-size:11px;font-weight:600}
+.kpi b{display:block;font-size:26px;font-weight:600;margin:6px 0 2px}.kpi i{float:right;color:var(--p)}
+.row-item{display:flex;gap:14px;align-items:center;padding:12px;border-radius:8px;background:var(--bg);margin-bottom:8px}.row-item.hl{background:var(--gl)}.row-item .t{width:80px;font-size:11px}.row-item .s{flex:1}
+.bub{background:var(--pl);border-radius:8px;padding:10px;margin:8px 0;font-size:11px;line-height:1.5}.bub.l{background:var(--bg)}
+.cls div{background:var(--bg);border-radius:8px;text-align:center;padding:12px;color:var(--mut);font-size:10px}.cls b{display:block;color:var(--ink);font-size:16px}.cls .on{background:var(--gl)}.cls .on b{color:var(--g)}
+.cal{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;text-align:center}.cal i{font-style:normal;background:var(--gl);border-radius:5px;padding:7px 0;color:var(--g)}.cal i.n{background:var(--ol);color:var(--o)}.cal i.t{background:var(--g);color:#fff}
+.stu{background:var(--pl);border:0!important}.stu .av{width:56px;height:56px;border-radius:12px;background:#dfe2fb;color:var(--p);font-size:18px}

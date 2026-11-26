@@ -1,0 +1,99 @@
+@model IEnumerable<aznews.Models.NotificationModel>
+
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    string? currentScope = ViewData["TargetScope"] as string;
+    string? currentKeyword = ViewData["Keyword"] as string;
+}
+
+
+<main id="main" class="main">
+    <div class="pagetitle mb-3">
+        <h2>Quản lý tra cứu tổng hợp</h2>
+        <p class="text-muted">Tra cứu nhanh thông tin giáo viên, học sinh, thông báo và dữ liệu toàn hệ thống.</p>
+    </div>
+
+    <!-- Khung tùy chọn phạm vi và từ khóa tra cứu -->
+    <div class="card border-0 shadow-sm p-4 mb-4 bg-white rounded">
+        <form asp-action="Index" method="get" class="row g-3 align-items-center">
+            <!-- Chọn đối tượng cần tra cứu -->
+            <div class="col-md-3">
+                <label class="form-label fw-bold small text-secondary">Phạm vi tra cứu</label>
+                <select name="targetScope" class="form-select">
+                    <option value="All" selected="@(currentScope == "All")">-- Tất cả hệ thống --</option>
+                    <option value="Students" selected="@(currentScope == "Students")">Học sinh</option>
+                    <option value="Teachers" selected="@(currentScope == "Teachers")">Giáo viên</option>
+                    <option value="Notifications" selected="@(currentScope == "Notifications")">Thông báo & Tin tức
+                    </option>
+                </select>
+            </div>
+
+            <!-- Ô nhập từ khóa -->
+            <div class="col-md-6">
+                <label class="form-label fw-bold small text-secondary">Từ khóa tìm kiếm</label>
+                <input type="text" name="keyword" value="@currentKeyword" class="form-control"
+                       placeholder="Nhập tên học sinh, mã giáo viên, từ khóa thông báo..." />
+            </div>
+
+            <!-- Nút bấm thực thi -->
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn text-white w-100 me-2 shadow-sm" style="background-color: #4154f1;">
+                    <i class="bi bi-search me-1"></i> Tra cứu
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary shadow-sm" title="Làm mới bộ lọc">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Bảng kết quả trả về -->
+    <div class="card border-0 shadow-sm rounded">
+        <div class="card-body mt-3">
+            <h5 class="card-title text-uppercase text-secondary fs-6 mb-3">Kết quả tra cứu dữ liệu</h5>
+            <table class="table table-hover align-middle">
+                <thead class="table-light text-uppercase fs-7 text-secondary">
+                    <tr>
+                        <th class="text-center" style="width: 8%;">ID</th>
+                        <th class="text-start" style="width: 25%;">Tiêu đề / Tên đối tượng</th>
+                        <th class="text-start" style="width: 40%;">Thông tin chi tiết / Nội dung</th>
+                        <th class="text-center" style="width: 15%;">Phân loại</th>
+                        <th class="text-center" style="width: 12%;">Ngày cập nhật</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="text-center fw-bold text-dark">@item.NotificationId</td>
+                                <td class="text-start text-primary fw-semibold">@item.Title</td>
+                                <td class="text-start text-muted">
+                                    <!-- Hiển thị nội dung dài dưới dạng khung cuộn dọc gọn gàng -->
+                                    <div
+                                        style="max-height: 90px; width: 100%; overflow-y: auto; overflow-x: hidden; word-break: break-word; white-space: pre-line; padding: 4px 8px; border: 1px solid #f0f0f0; background-color: #fafafa; border-radius: 4px;">
+                                        @item.Content
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-info text-dark px-2 py-1">@item.TargetType</span>
+                                </td>
+                                <td class="text-center text-secondary">@item.CreatedDate.ToString("dd/MM/yyyy HH:mm")</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-5">
+                                <i class="bi bi-search fs-2 d-block mb-2 text-secondary"></i>
+                                Không tìm thấy dữ liệu phù hợp với phạm vi và từ khóa bạn vừa chọn.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>

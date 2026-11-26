@@ -1,0 +1,12 @@
+@model aznews.Areas.Student.Models.tblStudentMenu
+@{ Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml"; }
+<main id="main" class="main">
+    <div class="pagetitle"><h2>Thêm menu học sinh</h2></div>
+    <div class="container shadow p-5">
+        <form method="post" asp-action="Create">
+            <partial name="_Form" model="Model" />
+            <a asp-action="Index" class="btn btn-lg btn-warning p-2"><i class="bi bi-arrow-left-circle"></i> Quay lại</a>
+            <button type="submit" class="btn btn-lg btn-primary p-2"><i class="bi bi-file-plus-fill"></i> Lưu</button>
+        </form>
+    </div>
+</main>

@@ -1,0 +1,38 @@
+@model aznews.Models.tblScore
+
+<div class="form-row">
+    <div class="form-group col-md-6 mb-3">
+        <label>Học sinh</label>
+        <select asp-for="StudentID" class="form-control"
+                asp-items="@(new SelectList(ViewBag.StudentList, "Value", "Text"))"></select>
+        <span asp-validation-for="StudentID" class="text-danger"></span>
+    </div>
+    <div class="form-group col-md-6 mb-3">
+        <label>Môn học</label>
+        <select asp-for="SubjectID" class="form-control"
+                asp-items="@(new SelectList(ViewBag.SubjectList, "Value", "Text"))"></select>
+        <span asp-validation-for="SubjectID" class="text-danger"></span>
+    </div>
+    <div class="form-group col-md-4 mb-3">
+        <label>Học kỳ</label>
+        <select asp-for="SemesterID" class="form-control"
+                asp-items="@(new SelectList(ViewBag.SemesterList, "Value", "Text"))"></select>
+        <span asp-validation-for="SemesterID" class="text-danger"></span>
+    </div>
+    <div class="form-group col-md-4 mb-3">
+        <label>Loại điểm</label>
+        <select asp-for="ScoreTypeID" class="form-control"
+                asp-items="@(new SelectList(ViewBag.ScoreTypeList, "Value", "Text"))"></select>
+        <span asp-validation-for="ScoreTypeID" class="text-danger"></span>
+    </div>
+    <div class="form-group col-md-4 mb-3">
+        <label>Điểm (0 - 10)</label>
+        <input type="number" step="0.01" min="0" max="10" required class="form-control" asp-for="ScoreValue">
+        <span asp-validation-for="ScoreValue" class="text-danger"></span>
+    </div>
+    <div class="form-group col-md-12 mb-3">
+        <label>Ghi chú</label>
+        <input type="text" class="form-control" maxlength="255" asp-for="Note" placeholder="Ghi chú (không bắt buộc)...">
+        <span asp-validation-for="Note" class="text-danger"></span>
+    </div>
+</div>

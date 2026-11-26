@@ -1,0 +1,111 @@
+@model IEnumerable<aznews.Models.NotificationModel>
+@using aznews.Models
+
+@{
+    Layout = "~/Areas/Student/Views/Shared/_LayoutStudent.cshtml";
+}
+
+<style>
+    .student-notif-table {
+        table-layout: fixed;
+        width: 100%;
+    }
+
+    .student-notif-box {
+        max-height: 95px;
+        min-height: 44px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 8px 12px;
+        background-color: #f3f4f6;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        white-space: normal;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+        line-height: 1.45;
+        font-size: 0.92rem;
+        color: #374151;
+        text-align: left !important;
+        font-weight: normal;
+    }
+
+    .student-notif-box * {
+        max-width: 100% !important;
+        text-align: left !important;
+    }
+</style>
+
+<main id="main" class="main">
+    <div class="pagetitle mb-4">
+        <h2>Thông báo chung &amp; học tập</h2>
+        <p class="text-muted">Danh sách các thông báo mới từ nhà trường và giáo viên.</p>
+    </div>
+
+    <section class="section dashboard">
+        <div class="row">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm rounded">
+                    <div class="card-body mt-3">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle student-notif-table mb-0">
+                                <thead class="table-light text-uppercase fs-7 text-secondary">
+                                    <tr>
+                                        <th class="text-center" style="width: 6%;">#</th>
+                                        <th class="text-start" style="width: 20%;">Tiêu đề thông báo</th>
+                                        <th class="text-start" style="width: 34%;">Nội dung</th>
+                                        <th class="text-center" style="width: 12%;">Đối tượng</th>
+                                        <th class="text-center" style="width: 16%;">Ngày đăng</th>
+                                        <th class="text-center" style="width: 12%;">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (Model != null && Model.Any())
+                                    {
+                                        int stt = 1;
+                                        foreach (var item in Model)
+                                        {
+                                            <tr>
+                                                <td class="text-center fw-bold text-dark">@(stt++)</td>
+                                                <td class="text-start fw-semibold" style="word-break: break-word;">
+                                                    <a asp-area="Student" asp-controller="Notification" asp-action="Details" asp-route-id="@item.NotificationId" class="text-primary text-decoration-none">
+                                                        @item.Title
+                                                    </a>
+                                                </td>
+                                                <td>
+                                                    <div class="student-notif-box">
+                                                        @item.Content?.Trim()
+                                                    </div>
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="badge @(item.TargetType == "All" ? "bg-success" : "bg-info") text-white px-2 py-1">
+                                                        @item.TargetType
+                                                    </span>
+                                                </td>
+                                                <td class="text-center text-secondary">@item.CreatedDate.ToString("dd/MM/yyyy HH:mm")</td>
+                                                <td class="text-center">
+                                                    <a asp-area="Student" asp-controller="Notification" asp-action="Details" asp-route-id="@item.NotificationId"
+                                                       class="btn btn-sm text-white shadow-sm"
+                                                       style="background-color: #0dcaf0;"
+                                                       title="Xem chi tiết thông báo">
+                                                        <i class="bi bi-eye"></i> Xem
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted py-4">Không có thông báo nào dành cho bạn.</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>

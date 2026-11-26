@@ -1,0 +1,24 @@
+@model aznews.Models.NotificationModel
+@{
+    Layout = "~/Areas/Student/Views/Shared/_LayoutStudent.cshtml";
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h2>Chi tiết thông báo</h2>
+    </div>
+
+    <div class="card p-4 shadow-sm">
+        <h4>@Model.Title</h4>
+        <p class="text-muted">
+            Ngày đăng: @Model.CreatedDate.ToString("dd/MM/yyyy HH:mm")
+        </p>
+        <hr />
+        <div style="white-space: pre-line; word-break: break-word;">@Model.Content</div>
+
+        <div class="mt-4">
+            <a asp-area="Student" asp-controller="Notification" asp-action="Index"
+               class="btn btn-warning">Quay lại</a>
+        </div>
+    </div>
+</main>

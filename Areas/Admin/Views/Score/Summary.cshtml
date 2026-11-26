@@ -1,0 +1,95 @@
+@model aznews.Models.ScoreSummaryViewModel
+@using aznews.Models
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    int stt = 1;
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h2>Bảng điểm tổng hợp</h2>
+    </div>
+
+    <p>
+        <a class="btn btn-warning mb-3" asp-area="Admin" asp-controller="Score" asp-action="Index">
+            <i class="bi bi-arrow-left-circle"></i> Danh sách điểm
+        </a>
+    </p>
+
+    <div class="card mb-3">
+        <div class="card-body pt-3">
+            <form method="get" asp-area="Admin" asp-controller="Score" asp-action="Summary" class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label">Lớp</label>
+                    <select name="classId" class="form-select" asp-items="@((List<SelectListItem>)ViewBag.ClassFilter)"></select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Học kỳ</label>
+                    <select name="semesterId" class="form-select" asp-items="@((List<SelectListItem>)ViewBag.SemesterFilter)"></select>
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary" style="color: #ffffff !important;">
+                        <i class="bi bi-search"></i> Xem bảng điểm
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.ClassId == 0 || Model.SemesterId == 0)
+    {
+        <div class="alert alert-info">Hãy chọn lớp và học kỳ để xem bảng điểm.</div>
+    }
+    else if (Model.Rows.Count == 0)
+    {
+        <div class="alert alert-warning">Lớp này chưa có học sinh nào.</div>
+    }
+    else if (Model.Subjects.Count == 0)
+    {
+        <div class="alert alert-warning">Chưa có điểm nào của lớp này trong học kỳ đã chọn.</div>
+    }
+    else
+    {
+        <div class="card overflow-auto">
+            <div class="card-body mt-4">
+                <table class="table table-bordered table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">STT</th>
+                            <th scope="col">Mã HS</th>
+                            <th scope="col">Họ tên</th>
+                            @foreach (var sub in Model.Subjects)
+                            {
+                                <th scope="col" class="text-center">@sub.SubjectName</th>
+                            }
+                            <th scope="col" class="text-center">TB chung</th>
+                            <th scope="col">Xếp loại</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Rows)
+                        {
+                            <tr>
+                                <th scope="row">@(stt++)</th>
+                                <td>@row.StudentCode</td>
+                                <td>@row.FullName</td>
+                                @foreach (var sub in Model.Subjects)
+                                {
+                                    <td class="text-center">@ScoreHelper.Fmt(row.SubjectAvg.GetValueOrDefault(sub.SubjectID), "0.00")</td>
+                                }
+                                <td class="text-center"><strong>@ScoreHelper.Fmt(row.Overall, "0.00")</strong></td>
+                                <td>@row.Rank</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <p class="small text-muted mb-0">
+                    Điểm TB môn = tổng (điểm × hệ số) ÷ tổng hệ số các đầu điểm. TB chung = trung bình các môn.
+                    Xếp loại: Giỏi ≥ 8,0 · Khá ≥ 6,5 · Trung bình ≥ 5,0 · Yếu &lt; 5,0.
+                </p>
+            </div>
+        </div>
+    }
+</main>

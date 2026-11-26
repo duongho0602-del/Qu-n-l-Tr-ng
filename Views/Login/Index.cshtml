@@ -1,0 +1,82 @@
+@model aznews.Models.TeacherUser;
+@using aznews.Utilities;
+@{
+    Layout = "";
+}
+
+<!DOCTYPE html>
+<html class="no-js" lang="vi">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <title>Đăng nhập - Quản trị Giáo viên EduLink</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="shortcut icon" type="image/x-icon" href="~/admin/assets/img/favicon.ico">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- CSS here -->
+    <link rel="stylesheet" href="~/assets/css/bootstrap.min.css">
+    <link rel="stylesheet" href="~/assets/css/fontawesome-all.min.css">
+    <link rel="stylesheet" href="~/assets/css/edulink.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+
+<body class="edu bg-light m-0 p-0" style="height: 100vh; display: flex; align-items: center; justify-content: center;">
+    <div class="container" style="max-width: 420px;">
+        <div class="card shadow-lg border-0 rounded-4 p-4 bg-white">
+            <div class="text-center mb-4">
+                <div class="h3 font-weight-bold text-primary mb-1"><i class="fas fa-chalkboard-teacher mr-2"></i>EduLink Teacher</div>
+                <p class="text-muted small">Đăng nhập vào không gian giáo viên</p>
+            </div>
+
+            <form asp-controller="Login" asp-action="Index" method="post">
+                <div class="form-group mb-3">
+                    <label class="form-label font-weight-medium">Tên đăng nhập</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-right-0"><i class="fas fa-user text-muted"></i></span>
+                        <input type="text" class="form-control border-left-0" placeholder="Nhập tên đăng nhập" required asp-for="TeacherUserName">
+                    </div>
+                </div>
+
+                <div class="form-group mb-3">
+                    <label class="form-label font-weight-medium">Mật khẩu</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-right-0"><i class="fas fa-lock text-muted"></i></span>
+                        <input type="password" class="form-control border-left-0" placeholder="Nhập mật khẩu" required asp-for="Password">
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Functions.Message))
+                {
+                    <div class="alert alert-danger text-center py-2 small mb-3" role="alert">
+                        @Functions.Message
+                    </div>
+                }
+
+                <div class="form-group d-flex justify-content-between align-items-center mb-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="remember" value="true" id="rememberMe">
+                        <label class="form-check-label small text-muted" for="rememberMe">Nhớ tài khoản</label>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block w-100 py-2 font-weight-bold shadow-sm">ĐĂNG NHẬP</button>
+
+                <div class="text-center mt-3">
+                    <p class="small text-muted mb-0">Chưa có tài khoản? <a href="/Register" class="text-primary font-weight-medium">Đăng ký ngay</a></p>
+                </div>
+            </form>
+        </div>
+        <div class="text-center mt-3 text-muted small">
+            &copy; 2026 EduLink. Hệ thống quản lý giáo dục.
+        </div>
+    </div>
+
+    <!-- JS here -->
+    <script src="~/assets/js/vendor/jquery-1.12.4.min.js"></script>
+    <script src="~/assets/js/popper.min.js"></script>
+    <script src="~/assets/js/bootstrap.min.js"></script>
+</body>
+
+</html>

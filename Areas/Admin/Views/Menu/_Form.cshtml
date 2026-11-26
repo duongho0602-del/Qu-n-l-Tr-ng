@@ -1,0 +1,39 @@
+@model aznews.Models.tblMenu
+
+<input type="hidden" asp-for="TeacherMenuID" />
+<input type="hidden" asp-for="ItemLevel" />
+<div class="form-row">
+    <div class="form-group col-md-6 mb-3">
+        <label>Tên menu</label>
+        <input class="form-control" asp-for="ItemName" />
+        <span asp-validation-for="ItemName" class="text-danger"></span>
+    </div>
+    <div class="form-group col-md-6 mb-3">
+        <label>Mục cha</label>
+        <select asp-for="ParentLevel" class="form-control" asp-items="@(new SelectList(ViewBag.mnList, "Value", "Text"))"></select>
+    </div>
+    <div class="form-group col-md-6 mb-3">
+        <label>Area</label>
+        <input class="form-control" asp-for="AreaName" placeholder="(để trống nếu không có)" />
+    </div>
+    <div class="form-group col-md-6 mb-3">
+        <label>Controller</label>
+        <input class="form-control" asp-for="ControllerName" placeholder="Timetable" />
+    </div>
+    <div class="form-group col-md-6 mb-3">
+        <label>Action</label>
+        <input class="form-control" asp-for="ActionName" placeholder="Index" />
+    </div>
+    <div class="form-group col-md-6 mb-3">
+        <label>Icon</label>
+        <input class="form-control" asp-for="Icon" placeholder="bi bi-calendar" />
+    </div>
+    <div class="form-group col-md-6 mb-3">
+        <label>Thứ tự</label>
+        <input class="form-control" asp-for="ItemOrder" type="number" min="0" max="999" />
+        <span asp-validation-for="ItemOrder" class="text-danger"></span>
+    </div>
+    <div class="form-group col-md-6 mb-3">
+        <label>@Html.CheckBox("IsActive", Model.IsActive == true) Hiển thị</label>
+    </div>
+</div>

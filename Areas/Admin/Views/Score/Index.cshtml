@@ -1,0 +1,103 @@
+@model IEnumerable<aznews.Models.tblScore>
+@using aznews.Models
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    int stt = 1;
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h2>Quản lý điểm</h2>
+    </div>
+
+    <p>
+        <a class="btn btn-success mb-3" asp-area="Admin" asp-controller="Score" asp-action="Create" style="color: #ffffff !important;">
+            <i class="bi bi-file-earmark-text me-1"></i> Nhập điểm
+        </a>
+        <a class="btn btn-info mb-3" asp-area="Admin" asp-controller="Score" asp-action="Summary" style="color: #ffffff !important;">
+            <i class="bi bi-table me-1"></i> Bảng điểm tổng hợp
+        </a>
+    </p>
+
+    <div class="card mb-3">
+        <div class="card-body pt-3">
+            <form method="get" asp-area="Admin" asp-controller="Score" asp-action="Index" class="row g-2 align-items-end">
+                <div class="col-md-2">
+                    <label class="form-label">Lớp</label>
+                    <select name="classId" class="form-select" asp-items="@((List<SelectListItem>)ViewBag.ClassFilter)"></select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Môn học</label>
+                    <select name="subjectId" class="form-select" asp-items="@((List<SelectListItem>)ViewBag.SubjectFilter)"></select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Học kỳ</label>
+                    <select name="semesterId" class="form-select" asp-items="@((List<SelectListItem>)ViewBag.SemesterFilter)"></select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Loại điểm</label>
+                    <select name="scoreTypeId" class="form-select" asp-items="@((List<SelectListItem>)ViewBag.TypeFilter)"></select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Học sinh</label>
+                    <input type="text" name="keyword" value="@ViewBag.Keyword" class="form-control" placeholder="Tên hoặc mã..." />
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary" style="color: #ffffff !important;">
+                        <i class="bi bi-funnel"></i> Lọc
+                    </button>
+                    <a asp-area="Admin" asp-controller="Score" asp-action="Index" class="btn btn-secondary" style="color: #ffffff !important;">Xóa lọc</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card recent-sales overflow-auto">
+        <div class="card-body mt-4">
+            <table class="table table-borderless datatable">
+                <thead>
+                    <tr>
+                        <th scope="col">STT</th>
+                        <th scope="col">Mã HS</th>
+                        <th scope="col">Họ tên</th>
+                        <th scope="col">Lớp</th>
+                        <th scope="col">Môn học</th>
+                        <th scope="col">Học kỳ</th>
+                        <th scope="col">Loại điểm</th>
+                        <th scope="col" class="text-center">Điểm</th>
+                        <th scope="col">Ghi chú</th>
+                        <th scope="col">Chức năng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <th scope="row">@(stt++)</th>
+                            <td>@item.Student?.StudentCode</td>
+                            <td>@item.Student?.FullName</td>
+                            <td>@item.Student?.SchoolGradeClass?.ClassName</td>
+                            <td>@item.Subject?.SubjectName</td>
+                            <td>@item.Semester?.SchoolYear - @item.Semester?.SemesterName</td>
+                            <td>@item.ScoreType?.TypeName (hệ số @item.ScoreType?.Coefficient)</td>
+                            <td class="text-center"><strong>@ScoreHelper.Fmt(item.ScoreValue)</strong></td>
+                            <td>@item.Note</td>
+                            <td>
+                                <a asp-area="Admin" asp-controller="Score" asp-action="Edit" asp-route-id="@item.ScoreID"
+                                   class="btn btn-primary btn-sm" style="color: #ffffff !important;" title="Sửa">
+                                    <i class="bi bi-pencil-square" style="color: #ffffff !important;"></i> Sửa
+                                </a>
+                                <a asp-area="Admin" asp-controller="Score" asp-action="Delete" asp-route-id="@item.ScoreID"
+                                   class="btn btn-danger btn-sm" style="color: #ffffff !important;" title="Xóa">
+                                    <i class="bi bi-trash" style="color: #ffffff !important;"></i> Xóa
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>

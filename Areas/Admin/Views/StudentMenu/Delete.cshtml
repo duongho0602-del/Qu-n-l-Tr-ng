@@ -1,0 +1,26 @@
+@model aznews.Areas.Student.Models.tblStudentMenu
+@{ Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml"; }
+
+<main id="main" class="main">
+    <div class="pagetitle"><h2>Xác nhận xóa menu</h2></div>
+    <div class="form-row">
+        <div class="form-group col-md-6">
+            <label>ID</label>
+            <input type="text" class="form-control mb-3" asp-for="StudentMenuID" disabled />
+        </div>
+        <div class="form-group col-md-6">
+            <label>Tên menu</label>
+            <input type="text" class="form-control mb-3" asp-for="ItemName" disabled />
+        </div>
+    </div>
+    <p class="text-danger">Nếu đây là mục cha, các mục con của nó cũng sẽ bị xóa.</p>
+    <form asp-action="Delete" method="post">
+        <input type="hidden" asp-for="StudentMenuID" />
+        <a class="btn btn-lg btn-warning p-2 me-3" asp-action="Index">
+            <i class="bi bi-arrow-left-circle"></i> Quay lại
+        </a>
+        <button type="submit" class="btn btn-lg btn-danger p-2">
+            <i class="bi bi-trash"></i> Xóa
+        </button>
+    </form>
+</main>

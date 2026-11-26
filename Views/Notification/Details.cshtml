@@ -1,0 +1,29 @@
+@model aznews.Models.NotificationModel
+
+<div class="container-fluid p-4">
+    <div class="pagetitle mb-3">
+        <h2>Chi tiết thông báo</h2>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded">
+        <div class="card-body p-4">
+            <h3 class="mb-2" style="word-break: break-word; overflow-wrap: anywhere;">@Model.Title</h3>
+
+            <p class="text-muted mb-3">
+                Ngày đăng: @Model.CreatedDate.ToString("dd/MM/yyyy HH:mm")
+                &nbsp;·&nbsp; Gửi tới:
+                <span class="badge @(Model.TargetType == "All" ? "bg-success" : Model.TargetType == "Teacher" ? "bg-warning" : "bg-info") text-white">
+                    @Model.TargetType
+                </span>
+            </p>
+
+            <hr class="mb-4" />
+
+            <div style="white-space: pre-line; word-break: break-word; overflow-wrap: anywhere;">@Model.Content</div>
+
+            <div class="mt-4">
+                <a asp-action="Index" class="btn btn-warning px-3">Quay lại</a>
+            </div>
+        </div>
+    </div>
+</div>

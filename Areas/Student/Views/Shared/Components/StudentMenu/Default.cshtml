@@ -1,0 +1,38 @@
+@model IEnumerable<aznews.Areas.Student.Models.tblStudentMenu>
+
+<ul class="nav flex-column">
+    @if (Model != null)
+    {
+        @foreach (var item in Model.Where(m => m.ItemLevel == 1).OrderBy(m => m.ItemOrder))
+        {
+            var pID = item.StudentMenuID;
+            var sMenu = Model.Where(p => p.ParentLevel == pID).OrderBy(p => p.ItemOrder).ToList();
+            <li class="nav-item">
+                @if (sMenu.Count > 0)
+                {
+                    @* Site dùng Bootstrap 4.1.3 => phải dùng data-toggle / data-target (không phải data-bs-*).
+                       Menu con mở sẵn ("show") để học sinh thấy ngay mục Điểm và Môn học. *@
+                    <a class="nav-link" data-toggle="collapse" data-target="#@item.IdName" href="#@item.IdName" role="button" aria-expanded="true">
+                        <i class="@item.Icon"></i><span>@item.ItemName</span><i class="fas fa-chevron-down ml-auto" style="font-size:10px"></i>
+                    </a>
+                    <ul id="@item.IdName" class="nav flex-column collapse show pl-3">
+                        @foreach (var smn in sMenu)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Student/@smn.ControllerName/@smn.ActionName">
+                                    <i class="bi bi-circle" style="font-size:6px"></i><span>@smn.ItemName</span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <a class="nav-link" href="/Student/@item.ControllerName/@item.ActionName">
+                        <i class="@item.Icon"></i><span>@item.ItemName</span>
+                    </a>
+                }
+            </li>
+        }
+    }
+</ul>

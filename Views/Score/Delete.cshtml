@@ -1,0 +1,38 @@
+@model aznews.Models.tblScore
+@using aznews.Models
+<main class="container-fluid p-4">
+    <div class="mb-3">
+        <h1 class="mb-1">Xóa điểm</h1>
+        <p class="text-muted mb-0">Bạn có chắc muốn xóa đầu điểm này?</p>
+    </div>
+    <div class="card">
+        <div class="card-body">
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label>Học sinh</label>
+                    <input type="text" class="form-control" value="@Model.Student?.StudentCode - @Model.Student?.FullName" disabled />
+                </div>
+                <div class="form-group col-md-6">
+                    <label>Môn học</label>
+                    <input type="text" class="form-control" value="@Model.Subject?.SubjectName" disabled />
+                </div>
+                <div class="form-group col-md-4">
+                    <label>Học kỳ</label>
+                    <input type="text" class="form-control" value="@Model.Semester?.SchoolYear - @Model.Semester?.SemesterName" disabled />
+                </div>
+                <div class="form-group col-md-4">
+                    <label>Loại điểm</label>
+                    <input type="text" class="form-control" value="@Model.ScoreType?.TypeName" disabled />
+                </div>
+                <div class="form-group col-md-4">
+                    <label>Điểm</label>
+                    <input type="text" class="form-control" value="@ScoreHelper.Fmt(Model.ScoreValue)" disabled />
+                </div>
+            </div>
+            <form method="post" asp-controller="Score" asp-action="Delete" asp-route-id="@Model.ScoreID">
+                <a class="btn btn-light" href="javascript:history.back()">← Quay lại</a>
+                <button type="submit" class="btn btn-danger">Xóa</button>
+            </form>
+        </div>
+    </div>
+</main>

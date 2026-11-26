@@ -1,0 +1,103 @@
+@model aznews.Models.StudentScoreViewModel
+@using aznews.Models
+@using Microsoft.AspNetCore.Mvc.Rendering
+<main class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+            <h1 class="mb-1">Điểm của em</h1>
+            <p class="text-muted mb-0">Xem điểm các môn theo từng học kỳ.</p>
+        </div>
+        <div>
+            <a class="btn btn-light" href="/Student/Subject/Index">Môn học</a>
+        </div>
+    </div>
+
+    @if (!Model.HasProfile)
+    {
+        <div class="alert alert-warning">
+            Tài khoản của em chưa được liên kết với hồ sơ học sinh nên chưa có điểm để hiển thị.
+            Em vui lòng liên hệ nhà trường để được cập nhật.
+        </div>
+    }
+    else
+    {
+        <div class="card stu mb-3">
+            <div class="card-body d-flex align-items-center flex-wrap">
+                <div class="mr-auto">
+                    <h5 style="font-size:17px">@Model.FullName</h5>
+                    <span class="text-muted">Mã học sinh: @Model.StudentCode • Lớp @Model.ClassName</span>
+                </div>
+                <form method="get" action="/Student/Score/Index" class="form-inline">
+                    <label class="mr-2">Học kỳ</label>
+                    <select name="semesterId" class="form-control mr-2" asp-items="@((List<SelectListItem>)ViewBag.SemesterList)"></select>
+                    <button type="submit" class="btn btn-primary">Xem</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-6 col-xl-4 mb-3">
+                <div class="card h-100">
+                    <div class="card-body kpi"><i class="fas fa-chart-line"></i><small class="text-muted">Điểm trung bình chung</small><b>@(Model.Overall.HasValue ? ScoreHelper.Fmt(Model.Overall, "0.00") : "—")</b><small class="text-muted">Trung bình các môn trong học kỳ</small></div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-4 mb-3">
+                <div class="card h-100">
+                    <div class="card-body kpi"><i class="fas fa-star"></i><small class="text-muted">Xếp loại</small><b>@(string.IsNullOrEmpty(Model.Rank) ? "—" : Model.Rank)</b><small class="text-muted">Giỏi ≥ 8,0 • Khá ≥ 6,5 • TB ≥ 5,0</small></div>
+                </div>
+            </div>
+            <div class="col-12 col-xl-4 mb-3">
+                <div class="card h-100">
+                    <div class="card-body kpi"><i class="fas fa-bookmark"></i><small class="text-muted">Số môn đã có điểm</small><b>@Model.Rows.Count</b><small class="text-muted">Trong học kỳ đang chọn</small></div>
+                </div>
+            </div>
+        </div>
+
+        @if (Model.Rows.Count == 0)
+        {
+            <div class="alert alert-info">Chưa có điểm nào trong học kỳ này.</div>
+        }
+        else
+        {
+            <div class="card">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Môn học</th>
+                                    @foreach (var t in Model.Types)
+                                    {
+                                        <th class="text-center">@t.TypeName<br><small class="text-muted">hệ số @t.Coefficient</small></th>
+                                    }
+                                    <th class="text-center">TB môn</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in Model.Rows)
+                                {
+                                    <tr>
+                                        <td><b>@row.SubjectName</b></td>
+                                        @foreach (var t in Model.Types)
+                                        {
+                                            <td class="text-center">
+                                                @if (row.ByType.TryGetValue(t.ScoreTypeID, out var list))
+                                                {
+                                                    @string.Join(" ; ", list.Select(v => ScoreHelper.Fmt(v)))
+                                                }
+                                            </td>
+                                        }
+                                        <td class="text-center"><b>@ScoreHelper.Fmt(row.Avg, "0.00")</b></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="small text-muted mt-3 mb-0">
+                        TB môn = tổng (điểm × hệ số) ÷ tổng hệ số. Nếu một loại có nhiều điểm (ví dụ nhiều bài 15 phút), các điểm được ngăn cách bằng dấu chấm phẩy.
+                    </p>
+                </div>
+            </div>
+        }
+    }
+</main>
