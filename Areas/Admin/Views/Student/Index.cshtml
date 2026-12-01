@@ -1,0 +1,132 @@
+@model IList<aznews.Models.tblStudent>
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<style>
+    .filter-bar { display: flex; gap: 12px; align-items: center; }
+    .filter-bar .filter-year { width: 180px; }
+    .filter-bar .filter-class { width: 160px; }
+    .filter-bar .filter-search { width: 340px; }
+    .filter-bar .form-select,
+    .filter-bar .form-control {
+        height: 44px;
+        border-radius: 8px;
+        border: 1px solid #dfe3ec;
+        background-color: #fff;
+        box-shadow: none;
+    }
+    .filter-bar .form-select:focus,
+    .filter-bar .form-control:focus {
+        border-color: #4154f1;
+        box-shadow: 0 0 0 3px rgba(65,84,241,.12);
+    }
+    .filter-bar .btn-search {
+        height: 44px;
+        border-radius: 8px;
+        padding: 0 22px;
+        background-color: #4154f1;
+        color: #fff;
+        border: none;
+    }
+    .filter-bar .btn-search:hover { background-color: #3544c9; color: #fff; }
+</style>
+
+<main id="main" class="main">
+    <div class="pagetitle mb-3">
+        <h2>Quản lý học sinh</h2>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <form method="get" class="filter-bar" id="filterForm">
+            <select name="schoolYear" id="yearSelect" class="form-select filter-year"
+                    asp-items="@((SelectList)ViewBag.YearList)">
+                <option value="">Tất cả năm học</option>
+            </select>
+            <select name="classId" class="form-select filter-class"
+                    asp-items="@((SelectList)ViewBag.ClassFilterList)">
+                <option value="">Tất cả lớp</option>
+            </select>
+            <input name="keyword" value="@ViewData["Keyword"]" class="form-control filter-search"
+                   placeholder="Tìm theo tên, mã, SĐT..." autocomplete="off" />
+            <button type="submit" class="btn-search">
+                <i class="bi bi-search"></i> Tìm kiếm
+            </button>
+        </form>
+        <a asp-action="Create" class="btn btn-success text-white">+ Thêm học sinh</a>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body mt-3">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center">#</th>
+                            <th>Mã HS</th>
+                            <th>Họ tên</th>
+                            <th class="text-center">Giới tính</th>
+                            <th class="text-center">Ngày sinh</th>
+                            <th>SĐT</th>
+                            <th class="text-center">Lớp</th>
+                            <th class="text-center">Trạng thái</th>
+                            <th class="text-center">Chức năng</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Any())
+                        {
+                            int stt = 1;
+                            foreach (var s in Model)
+                            {
+                                <tr>
+                                    <td class="text-center">@(stt++)</td>
+                                    <td>@s.StudentCode</td>
+                                    <td>@s.FullName</td>
+                                    <td class="text-center">@s.Gender</td>
+                                    <td class="text-center">@s.DateOfBirth?.ToString("dd/MM/yyyy")</td>
+                                    <td>@s.Phone</td>
+                                    <td class="text-center">@(s.SchoolGradeClass?.ClassName ?? "Chưa xếp lớp")</td>
+                                    <td class="text-center">
+                                        <span class="badge @(s.IsActive ? "bg-success" : "bg-secondary")">
+                                            @(s.IsActive ? "Đang học" : "Ngưng")
+                                        </span>
+                                    </td>
+                                    <td class="text-center">
+                                        <a asp-action="Edit" asp-route-id="@s.StudentID"
+                                           class="btn btn-primary btn-sm" title="Sửa"><i class="bi bi-pencil"></i></a>
+                                        <a asp-action="Delete" asp-route-id="@s.StudentID"
+                                           class="btn btn-danger btn-sm" title="Xóa"><i class="bi bi-trash"></i></a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr><td colspan="9" class="text-center text-muted py-4">Không tìm thấy học sinh nào.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    // Đổi năm học: bỏ lớp đang chọn rồi tải lại để danh sách lớp chỉ còn lớp của năm đó
+    document.getElementById('yearSelect').addEventListener('change', function () {
+        var form = document.getElementById('filterForm');
+        form.querySelector('[name="classId"]').value = '';
+        form.submit();
+    });
+</script>

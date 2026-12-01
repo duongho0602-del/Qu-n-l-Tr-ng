@@ -1,0 +1,49 @@
+@model aznews.Models.tblStudent
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+<div class="form-group col-md-6 mb-3">
+    <label asp-for="StudentCode">Mã học sinh</label>
+    <input asp-for="StudentCode" class="form-control" placeholder="VD: HS031" />
+    <span asp-validation-for="StudentCode" class="text-danger"></span>
+</div>
+
+<div class="form-group col-md-6 mb-3">
+    <label asp-for="FullName">Họ tên</label>
+    <input asp-for="FullName" class="form-control" />
+    <span asp-validation-for="FullName" class="text-danger"></span>
+</div>
+
+<div class="form-group col-md-6 mb-3">
+    <label asp-for="Gender">Giới tính</label>
+    <select asp-for="Gender" class="form-select">
+        <option value="Nam">Nam</option>
+        <option value="Nữ">Nữ</option>
+    </select>
+</div>
+
+<div class="form-group col-md-6 mb-3">
+    <label asp-for="DateOfBirth">Ngày sinh</label>
+    <input asp-for="DateOfBirth" type="date" class="form-control" />
+</div>
+
+<div class="form-group col-md-6 mb-3">
+    <label asp-for="Phone">Số điện thoại</label>
+    <input asp-for="Phone" class="form-control" />
+</div>
+
+<div class="form-group col-md-6 mb-3">
+    <label asp-for="ClassID">Lớp</label>
+    <select asp-for="ClassID" class="form-select"
+            asp-items="@((SelectList)ViewBag.ClassList)">
+        <option value="">-- Chọn lớp --</option>
+    </select>
+</div>
+
+<div class="form-group col-md-12 mb-3">
+    <label asp-for="Address">Địa chỉ</label>
+    <input asp-for="Address" class="form-control" />
+</div>
+
+<div class="form-group col-md-12 mb-3">
+    <label><input type="checkbox" asp-for="IsActive" /> Đang học</label>
+</div>

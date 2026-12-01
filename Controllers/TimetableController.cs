@@ -9,7 +9,6 @@ namespace aznews.Controllers
         private readonly DataContext _db;
         public TimetableController(DataContext db) { _db = db; }
 
-        // Test: /Timetable?teacherId=2
         public IActionResult Index(int? teacherId)
         {
             teacherId ??= HttpContext.Session.GetInt32("TeacherUserID");

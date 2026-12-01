@@ -41,7 +41,6 @@ namespace aznews.Controllers
                 return RedirectToAction("Index", "Login");
             }
 
-            // Đăng nhập thành công, gán giá trị vào biến tĩnh của Functions
             Functions.Message = string.Empty;
             Functions.TeacherUserID = check.TeacherUserID;
             Functions.TeacherUserName = check.TeacherUserName ?? string.Empty;
