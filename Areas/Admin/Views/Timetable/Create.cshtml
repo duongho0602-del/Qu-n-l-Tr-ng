@@ -1,93 +1,203 @@
 @model aznews.Areas.Admin.Models.tblTimetable
-
+@using Microsoft.AspNetCore.Mvc.Rendering
 @{
     Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
 }
 
+<style>
+    .tc-form .form-select, .tc-form .form-control {
+        height: 44px; border-radius: 8px; border: 1px solid #dfe3ec; background-color: #fff; box-shadow: none;
+    }
+    .tc-form .form-select:focus, .tc-form .form-control:focus {
+        border-color: #4154f1; box-shadow: 0 0 0 3px rgba(65,84,241,.12);
+    }
+    .tc-form label.lbl { font-weight: 600; margin-bottom: 6px; display: block; }
+    .tc-form .btn { height: 44px; display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; color: #fff !important; }
+    .pd-list { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .pd-item { border: 1px solid #dfe3ec; border-radius: 8px; padding: 8px 10px; background: #fff; }
+    .pd-item.busy { background: #f3f4f6; color: #9ca3af; }
+    .pd-item small { display: block; font-size: .72rem; }
+    .pd-item.ok small { color: #16a34a; }
+    .pd-item.busy small { color: #dc2626; }
+    .mini-grid { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .8rem; }
+    .mini-grid th, .mini-grid td { border: 1px solid #e9ecf3; text-align: center; padding: 4px; height: 38px; }
+    .mini-grid thead th { background: #1e40af; color: #fff; }
+    .mini-grid th.col-sel { background: #f59e0b; }
+    .mini-grid td.has { background: #e0f5e9; color: #16803c; font-weight: 600; }
+    .mini-grid td.free { cursor: pointer; }
+    .mini-grid td.free:hover { background: #eef2ff; }
+    .mini-grid td.pick { background: #4154f1; color: #fff; }
+</style>
+
 <main id="main" class="main">
-    <div class="pagetitle">
-        <h2>Thêm tiết học</h2>
-    </div>
+    <div class="pagetitle mb-3"><h2>Thêm tiết học</h2></div>
 
-    <div class="card">
-        <div class="card-body mt-4">
-            <form asp-action="Create" method="post">
-                <div asp-validation-summary="All" class="text-danger mb-3"></div>
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger">
+            <div asp-validation-summary="All"></div>
+        </div>
+    }
 
-                <div class="row mb-3">
-                    <label asp-for="ClassID" class="col-sm-2 col-form-label"></label>
-                    <div class="col-sm-6">
-                        <select asp-for="ClassID" class="form-select" asp-items="(SelectList)ViewBag.Classes"></select>
-                    </div>
-                </div>
-
-                <div class="row mb-3">
-                    <label asp-for="TeacherUserID" class="col-sm-2 col-form-label"></label>
-                    <div class="col-sm-6">
-                        <select asp-for="TeacherUserID" class="form-select"
-                                asp-items="(SelectList)ViewBag.Teachers"></select>
-                    </div>
-                </div>
-
-                <div class="row mb-3">
-                    <label asp-for="DayOfWeek" class="col-sm-2 col-form-label"></label>
-                    <div class="col-sm-6">
-                        <select asp-for="DayOfWeek" class="form-select" asp-items="(SelectList)ViewBag.Days"></select>
-                    </div>
-                </div>
-
-                <div class="row mb-3">
-                    <label class="col-sm-2 col-form-label">Tiết</label>
-                    <div class="col-sm-6">
-                        @for (int i = 1; i <= 10; i++)
-                        {
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="checkbox" name="periods" value="@i" id="period@(i)" />
-                                <label class="form-check-label" for="period@(i)">@i</label>
+    <form method="post" asp-action="Create" class="tc-form">
+        <div class="row">
+            <div class="col-lg-7">
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-body p-4">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="lbl">Lớp</label>
+                                <select id="cls" name="ClassID" class="form-select" asp-items="@((SelectList)ViewBag.Classes)"></select>
                             </div>
-                        }
-                        <div class="form-text">Tick nhiều tiết nếu môn học kéo dài nhiều tiết liền (ví dụ tiết 1 và 2).
+                            <div class="col-md-6 mb-3">
+                                <label class="lbl">Thứ</label>
+                                <select id="day" name="DayOfWeek" class="form-select" asp-items="@((SelectList)ViewBag.Days)"></select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="lbl">Môn học</label>
+                                <select id="sub" name="SubjectName" class="form-select"></select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="lbl">Giáo viên <small class="text-muted fw-normal" id="tchHint"></small></label>
+                                <select id="tch" name="TeacherUserID" class="form-select"></select>
+                            </div>
                         </div>
-                    </div>
-                </div>
 
-                <div class="row mb-3">
-                    <label asp-for="SubjectName" class="col-sm-2 col-form-label"></label>
-                    <div class="col-sm-6">
-                        <input asp-for="SubjectName" class="form-control" />
-                        <span asp-validation-for="SubjectName" class="text-danger"></span>
-                    </div>
-                </div>
+                        <label class="lbl">Tiết <small class="text-muted fw-normal">(tick nhiều tiết nếu môn học kéo dài)</small></label>
+                        <div class="pd-list mb-3" id="periods"></div>
 
-                <div class="row mb-3">
-                    <label asp-for="Room" class="col-sm-2 col-form-label"></label>
-                    <div class="col-sm-6">
-                        <input asp-for="Room" class="form-control" />
-                    </div>
-                </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="lbl">Phòng</label>
+                                <input asp-for="Room" class="form-control" placeholder="VD: 102" />
+                            </div>
+                            <div class="col-md-8 mb-3">
+                                <label class="lbl">Nội dung bài</label>
+                                <input asp-for="Note" class="form-control" />
+                            </div>
+                        </div>
 
-                <div class="row mb-3">
-                    <label asp-for="Note" class="col-sm-2 col-form-label"></label>
-                    <div class="col-sm-6">
-                        <input asp-for="Note" class="form-control" />
-                    </div>
-                </div>
-
-                <div class="row mb-3">
-                    <div class="col-sm-6 offset-sm-2">
-                        <div class="form-check">
-                            <input type="checkbox" class="form-check-input" id="IsActive" name="IsActive" value="true"
-                            @(Model.IsActive == true ? "checked" : "") />
+                        <label class="mb-3">
+                            <input type="checkbox" name="IsActive" value="true" checked /> Hiển thị
                             <input type="hidden" name="IsActive" value="false" />
-                            <label class="form-check-label" for="IsActive">Hiển thị</label>
+                        </label>
+
+                        <div>
+                            <button type="submit" class="btn btn-success"><i class="bi bi-check-lg"></i> Lưu</button>
+                            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
                         </div>
                     </div>
                 </div>
+            </div>
 
-                <button type="submit" class="btn btn-success" style="color: #ffffff !important;">Lưu</button>
-                <a href="/Admin/Timetable/Index" class="btn btn-secondary" style="color: #ffffff !important;">Quay
-                    lại</a>
-                </form>
+            <div class="col-lg-5">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-3">
+                        <h6 class="mb-2">Thời khóa biểu hiện tại của lớp <b id="gridClass"></b></h6>
+                        <small class="text-muted d-block mb-2">Bấm vào ô trống để chọn nhanh thứ và tiết.</small>
+                        <table class="mini-grid" id="grid"></table>
+                    </div>
+                </div>
             </div>
         </div>
-    </main>
+    </form>
+</main>
+
+<script>
+    var DATA = @Html.Raw(ViewBag.TTData);
+    var INIT = {
+        cls: "@Model.ClassID", day: "@Model.DayOfWeek", sub: "@Model.SubjectName", tch: "@Model.TeacherUserID"
+    };
+    var DAYS = [2, 3, 4, 5, 6, 7];
+
+    var cls = document.getElementById('cls'), day = document.getElementById('day'),
+        sub = document.getElementById('sub'), tch = document.getElementById('tch'),
+        periodsBox = document.getElementById('periods'), grid = document.getElementById('grid');
+
+    function norm(s) {
+        return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();
+    }
+
+    // Môn học
+    DATA.subjects.forEach(function (n) {
+        var o = document.createElement('option'); o.value = n; o.textContent = n; sub.appendChild(o);
+    });
+    if (INIT.sub) sub.value = INIT.sub;
+
+    // Giáo viên lọc theo môn
+    function buildTeachers() {
+        var keep = tch.value || INIT.tch;
+        var s = norm(sub.value);
+        var matched = DATA.teachers.filter(function (t) { return norm(t.spec) === s && s !== ''; });
+        var list = matched.length ? matched : DATA.teachers;
+        document.getElementById('tchHint').textContent =
+            matched.length ? '(' + matched.length + ' giáo viên dạy môn này)' : '(chưa có GV trùng chuyên môn, hiện tất cả)';
+        tch.innerHTML = '';
+        list.forEach(function (t) {
+            var o = document.createElement('option'); o.value = t.id;
+            o.textContent = t.name + (t.spec ? ' - ' + t.spec : ''); tch.appendChild(o);
+        });
+        if (list.some(function (t) { return String(t.id) === String(keep); })) tch.value = keep;
+    }
+
+    function slotOf(f) { return DATA.slots.find(f); }
+
+    function buildPeriods() {
+        var checked = {};
+        periodsBox.querySelectorAll('input:checked').forEach(function (i) { checked[i.value] = true; });
+        periodsBox.innerHTML = '';
+        for (var p = 1; p <= 10; p++) {
+            var c = slotOf(function (x) { return String(x.c) === cls.value && String(x.d) === day.value && x.p === p; });
+            var t = slotOf(function (x) { return String(x.t) === tch.value && String(x.d) === day.value && x.p === p; });
+            var busy = c || t;
+            var reason = c ? 'Lớp có ' + c.s : (t ? 'GV dạy ' + t.cn : 'Còn trống');
+            var div = document.createElement('div');
+            div.className = 'pd-item ' + (busy ? 'busy' : 'ok');
+            div.innerHTML = '<label class="mb-0"><input type="checkbox" name="periods" value="' + p + '"' +
+                (busy ? ' disabled' : '') + (!busy && checked[p] ? ' checked' : '') + '> Tiết ' + p +
+                '</label><small>' + reason + '</small>';
+            periodsBox.appendChild(div);
+        }
+        buildGrid();
+    }
+
+    function buildGrid() {
+        var names = {};
+        var opt = cls.options[cls.selectedIndex];
+        document.getElementById('gridClass').textContent = opt ? opt.text : '';
+        var h = '<thead><tr><th style="width:34px">T</th>';
+        DAYS.forEach(function (d) { h += '<th class="' + (String(d) === day.value ? 'col-sel' : '') + '">T' + d + '</th>'; });
+        h += '</tr></thead><tbody>';
+        var picked = {};
+        periodsBox.querySelectorAll('input:checked').forEach(function (i) { picked[i.value] = true; });
+        for (var p = 1; p <= 10; p++) {
+            h += '<tr><th>' + p + '</th>';
+            DAYS.forEach(function (d) {
+                var c = slotOf(function (x) { return String(x.c) === cls.value && x.d === d && x.p === p; });
+                if (c) h += '<td class="has">' + c.s + '</td>';
+                else {
+                    var isPick = String(d) === day.value && picked[p];
+                    h += '<td class="free ' + (isPick ? 'pick' : '') + '" data-d="' + d + '" data-p="' + p + '">' + (isPick ? '✓' : '') + '</td>';
+                }
+            });
+            h += '</tr>';
+        }
+        grid.innerHTML = h + '</tbody>';
+        grid.querySelectorAll('td.free').forEach(function (td) {
+            td.onclick = function () {
+                day.value = td.dataset.d; buildPeriods();
+                var cb = periodsBox.querySelector('input[value="' + td.dataset.p + '"]');
+                if (cb && !cb.disabled) { cb.checked = true; buildGrid(); }
+            };
+        });
+    }
+
+    sub.onchange = function () { buildTeachers(); buildPeriods(); };
+    tch.onchange = buildPeriods;
+    cls.onchange = buildPeriods;
+    day.onchange = buildPeriods;
+    periodsBox.onchange = buildGrid;
+
+    if (INIT.cls && INIT.cls !== "0") cls.value = INIT.cls;
+    buildTeachers(); buildPeriods();
+</script>

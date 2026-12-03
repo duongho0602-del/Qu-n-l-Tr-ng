@@ -1,0 +1,62 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<style>
+    .ag-form .form-select, .ag-form .form-control {
+        height: 44px; border-radius: 8px; border: 1px solid #dfe3ec;
+        background-color: #fff; box-shadow: none;
+    }
+    .ag-form .form-select:focus, .ag-form .form-control:focus {
+        border-color: #4154f1; box-shadow: 0 0 0 3px rgba(65,84,241,.12);
+    }
+    .ag-form label.lbl { font-weight: 600; margin-bottom: 6px; display: block; }
+    .ag-form .btn { height: 44px; display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; color: #fff !important; }
+</style>
+
+<main id="main" class="main">
+    <div class="pagetitle mb-3"><h2>Tạo thời khóa biểu tự động</h2></div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4 ag-form">
+            <form method="post" asp-action="AutoGenerate"
+                  onsubmit="return confirm('Hệ thống sẽ xếp lại thời khóa biểu. Tiếp tục?');">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <label class="lbl">Học kỳ</label>
+                        <select name="semesterId" class="form-select" asp-items="@((SelectList)ViewBag.Semesters)">
+                            <option value="">Tất cả học kỳ</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="lbl">Năm học</label>
+                        <select name="schoolYear" class="form-select" asp-items="@((SelectList)ViewBag.Years)">
+                            <option value="">Tất cả năm học</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="lbl">Số tiết mỗi ngày</label>
+                        <input name="periodsPerDay" type="number" min="4" max="10" value="10" class="form-control" />
+                    </div>
+                    <div class="col-md-3 mb-3 d-flex align-items-end">
+                        <label class="mb-2"><input type="checkbox" name="clearOld" value="true" checked /> Xóa TKB cũ của các lớp này</label>
+                    </div>
+                </div>
+
+                <p class="text-muted">
+                    Giáo viên được chọn theo <b>chuyên môn</b> trùng tên môn học và phải <b>có tài khoản</b>.
+                    Học từ Thứ 2 đến Thứ 7, buổi Sáng tiết 1-5, buổi Chiều tiết 6-10.
+                </p>
+
+                <a asp-action="Index" class="btn btn-warning">Quay lại</a>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-magic"></i> Tạo tự động</button>
+            </form>
+        </div>
+    </div>
+</main>

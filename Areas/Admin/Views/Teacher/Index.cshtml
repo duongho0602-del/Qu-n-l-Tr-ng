@@ -1,0 +1,137 @@
+@model IList<aznews.Models.tblTeacher>
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    var accounts = (Dictionary<int, string>)ViewBag.Accounts;
+}
+
+<style>
+    .filter-bar { display: flex; gap: 12px; align-items: center; }
+    .filter-bar .filter-spec { width: 200px; }
+    .filter-bar .filter-search { width: 340px; }
+    .filter-bar .form-select,
+    .filter-bar .form-control {
+        height: 44px; border-radius: 8px; border: 1px solid #dfe3ec;
+        background-color: #fff; box-shadow: none;
+    }
+    .filter-bar .form-select:focus,
+    .filter-bar .form-control:focus {
+        border-color: #4154f1; box-shadow: 0 0 0 3px rgba(65,84,241,.12);
+    }
+    .filter-bar .btn-search {
+        height: 44px; border-radius: 8px; padding: 0 22px;
+        background-color: #4154f1; color: #fff; border: none;
+    }
+    .filter-bar .btn-search:hover { background-color: #3544c9; color: #fff; }
+</style>
+
+<main id="main" class="main">
+    <div class="pagetitle mb-3">
+        <h2>Quản lý giáo viên</h2>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <form method="get" class="filter-bar">
+            <select name="specialization" class="form-select filter-spec"
+                    asp-items="@((SelectList)ViewBag.SpecList)">
+                <option value="">Tất cả chuyên môn</option>
+            </select>
+            <input name="keyword" value="@ViewData["Keyword"]" class="form-control filter-search"
+                   placeholder="Tìm theo tên, mã, SĐT, email..." autocomplete="off" />
+            <button type="submit" class="btn-search">
+                <i class="bi bi-search"></i> Tìm kiếm
+            </button>
+        </form>
+
+        <div class="d-flex gap-2">
+            @if (Model.Any(t => t.TeacherUserID == null))
+            {
+                <form asp-action="CreateAccounts" method="post"
+                      onsubmit="return confirm('Tạo tài khoản cho tất cả giáo viên chưa có? Mật khẩu mặc định 123456.');">
+                    <button class="btn btn-warning">Tạo tài khoản còn thiếu</button>
+                </form>
+            }
+            <a asp-action="Create" class="btn btn-success text-white">+ Thêm giáo viên</a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body mt-3">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center">#</th>
+                            <th>Mã GV</th>
+                            <th>Họ tên</th>
+                            <th class="text-center">Giới tính</th>
+                            <th>SĐT</th>
+                            <th>Chuyên môn</th>
+                            <th class="text-center">Tài khoản</th>
+                            <th class="text-center">Trạng thái</th>
+                            <th class="text-center">Chức năng</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Any())
+                        {
+                            int stt = 1;
+                            foreach (var t in Model)
+                            {
+                                <tr>
+                                    <td class="text-center">@(stt++)</td>
+                                    <td>@t.TeacherCode</td>
+                                    <td>@t.FullName</td>
+                                    <td class="text-center">@t.Gender</td>
+                                    <td>@t.Phone</td>
+                                    <td>@t.Specialization</td>
+                                    <td class="text-center">
+                                        @if (t.TeacherUserID != null && accounts.TryGetValue(t.TeacherUserID.Value, out var un))
+                                        {
+                                            <span class="badge bg-primary">@un</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">Chưa có</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge @(t.IsActive ? "bg-success" : "bg-secondary")">
+                                            @(t.IsActive ? "Đang công tác" : "Ngưng")
+                                        </span>
+                                    </td>
+                                    <td class="text-center">
+                                        <a asp-action="Edit" asp-route-id="@t.TeacherID"
+                                           class="btn btn-primary btn-sm" title="Sửa"><i class="bi bi-pencil"></i></a>
+                                        @if (t.TeacherUserID != null)
+                                        {
+                                            <form asp-action="ResetPassword" asp-route-id="@t.TeacherID" method="post" class="d-inline"
+                                                  onsubmit="return confirm('Đặt lại mật khẩu về 123456?');">
+                                                <button class="btn btn-warning btn-sm" title="Đặt lại mật khẩu"><i class="bi bi-key"></i></button>
+                                            </form>
+                                        }
+                                        <a asp-action="Delete" asp-route-id="@t.TeacherID"
+                                           class="btn btn-danger btn-sm" title="Xóa"><i class="bi bi-trash"></i></a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr><td colspan="9" class="text-center text-muted py-4">Không tìm thấy giáo viên nào.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>

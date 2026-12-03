@@ -13,6 +13,7 @@ namespace aznews.Utilities
         // Session Teacher (Giáo viên)
         public static int TeacherUserID = 0;
         public static string TeacherUserName = string.Empty;
+        public static string TeacherFullName = string.Empty;
         public static string TeacherEmail = string.Empty;
 
         // Session Student (Học sinh)

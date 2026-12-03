@@ -22,7 +22,7 @@ namespace aznews.Controllers
             var sem = DashboardHelper.CurrentSemester(_context);
             var vm = new TeacherDashboardViewModel
             {
-                TeacherName = Functions.TeacherUserName,
+                TeacherName = string.IsNullOrEmpty(Functions.TeacherFullName) ? Functions.TeacherUserName : Functions.TeacherFullName,
                 TodayText = DashboardHelper.VnDate(DateTime.Now),
                 SemesterId = sem?.SemesterID ?? 0,
                 SemesterLabel = DashboardHelper.SemesterLabel(sem),
@@ -85,6 +85,7 @@ namespace aznews.Controllers
 
         public ActionResult Logout()
         {
+            Functions.TeacherFullName = string.Empty;
             Functions.TeacherUserID = 0;
             Functions.TeacherUserName = string.Empty;
             Functions.TeacherEmail = string.Empty;

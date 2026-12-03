@@ -1,0 +1,136 @@
+@model IEnumerable<aznews.Areas.Admin.Models.tblTimetable>
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    var teacherNames = (Dictionary<int, string>)ViewBag.TeacherNames;
+    int maxPeriod = 10;
+    string[] days = { "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7" };
+
+    // (nền, viền, chữ) cho từng môn
+    (string bg, string bd, string fg)[] palette = {
+        ("#e0f5e9", "#22a55b", "#16803c"),
+        ("#e3ecfd", "#3b6fe0", "#1e4fb8"),
+        ("#fdeaea", "#e05252", "#b42323"),
+        ("#fff4d6", "#e0a40f", "#9a6c00"),
+        ("#f1e6fc", "#9b5de5", "#6d2fb8"),
+        ("#dff6fa", "#17a2b8", "#0f6f80"),
+        ("#ffe9d6", "#f07a1a", "#b0500a"),
+        ("#e9f0d9", "#7a9a2a", "#546c14")
+    };
+
+    // Hôm nay là thứ mấy (2..7), Chủ nhật = 0 => không tô
+    int today = DateTime.Now.DayOfWeek == DayOfWeek.Sunday ? 0 : (int)DateTime.Now.DayOfWeek + 1;
+    int morningEnd = 5;
+}
+
+<style>
+    .tt-wrap { overflow-x: auto; border-radius: 12px; }
+    .tt-grid { width: 100%; min-width: 900px; border-collapse: collapse; table-layout: fixed; background: #fff; }
+    .tt-grid th, .tt-grid td { border: 1px solid #e9ecf3; }
+    .tt-grid thead th { background: #1e40af; color: #fff; text-align: center; padding: 14px 8px; font-weight: 600; border-color: #1e40af; }
+    .tt-grid thead th.tt-today { background: #f59e0b; border-color: #f59e0b; }
+    .tt-grid .tt-sess { width: 56px; color: #fff; font-weight: 700; text-align: center; padding: 0; }
+    .tt-grid .tt-sess span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: 2px; }
+    .tt-grid .tt-morning { background: #f59e0b; }
+    .tt-grid .tt-afternoon { background: #6366f1; }
+    .tt-grid .tt-no { width: 56px; text-align: center; font-weight: 700; color: #1f2937; background: #fff; }
+    .tt-grid td.tt-col-today { background: #fffbeb; }
+    .tt-grid td.tt-slot { height: 92px; padding: 5px; vertical-align: middle; }
+    .tt-cell { height: 100%; border-radius: 8px; border-left: 4px solid; padding: 8px 10px; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+    .tt-cell b { font-size: 1rem; }
+    .tt-cell small { color: #4b5563; }
+    .tt-sep td, .tt-sep th { border-top: 2px solid #cfd6e6; }
+
+    .tt-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .tt-bar .form-select {
+        height: 44px; width: 200px; border-radius: 8px;
+        border: 1px solid #dfe3ec; background-color: #fff; box-shadow: none;
+    }
+    .tt-bar .form-select:focus { border-color: #4154f1; box-shadow: 0 0 0 3px rgba(65,84,241,.12); }
+    .tt-bar .btn {
+        height: 44px; display: inline-flex; align-items: center; gap: 6px;
+        border-radius: 8px; color: #fff !important;
+    }
+
+    @@media print {
+        #sidebar, .edu-side, .edu-top, .no-print { display: none !important; }
+        .tt-grid * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+</style>
+
+<main id="main" class="main">
+    <div class="pagetitle mb-3">
+        <h2>Xem trước thời khóa biểu lớp @ViewBag.ClassName</h2>
+    </div>
+
+    <div class="tt-bar mb-3 no-print">
+        <form method="get" asp-action="Preview">
+            <select name="classId" class="form-select"
+                    asp-items="@((SelectList)ViewBag.Classes)" onchange="this.form.submit()"></select>
+        </form>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-list-ul"></i> Danh sách
+        </a>
+        <a asp-action="AutoGenerate" class="btn btn-warning">
+            <i class="bi bi-magic"></i> Tạo tự động
+        </a>
+        <button type="button" class="btn btn-primary" onclick="window.print()">
+            <i class="bi bi-printer"></i> In
+        </button>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body mt-3">
+            <div class="tt-wrap">
+                <table class="tt-grid">
+                    <thead>
+                        <tr>
+                            <th style="width:112px" colspan="2">Tiết</th>
+                            @for (int d = 2; d <= 7; d++)
+                            {
+                                <th class="@(d == today ? "tt-today" : "")">@days[d - 2]</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int p = 1; p <= maxPeriod; p++)
+                        {
+                            bool isMorning = p <= 5;
+                            bool firstOfSession = p == 1 || p == 6;
+                            int span = isMorning ? morningEnd : maxPeriod - 5;
+                            <tr class="@(p == 6 ? "tt-sep" : "")">
+                                @if (firstOfSession)
+                                {
+                                    <th class="tt-sess @(isMorning ? "tt-morning" : "tt-afternoon")" rowspan="@span">
+                                        <span>@(isMorning ? "SÁNG" : "CHIỀU")</span>
+                                    </th>
+                                }
+                                <th class="tt-no">@p</th>
+                                @for (int d = 2; d <= 7; d++)
+                                {
+                                    var cell = Model.FirstOrDefault(t => t.DayOfWeek == d && t.Period == p);
+                                    <td class="tt-slot @(d == today ? "tt-col-today" : "")">
+                                        @if (cell != null)
+                                        {
+                                            var c = palette[cell.SubjectName.Sum(ch => (int)ch) % palette.Length];
+                                            <div class="tt-cell" style="background:@c.bg;border-left-color:@c.bd">
+                                                <b style="color:@c.fg">@cell.SubjectName</b>
+                                                <small>@(teacherNames.TryGetValue(cell.TeacherUserID, out var tn) ? tn : "")</small>
+                                                @if (!string.IsNullOrEmpty(cell.Room)) { <small>Phòng @cell.Room</small> }
+                                            </div>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (!Model.Any())
+            {
+                <p class="text-muted mt-3 mb-0">Lớp này chưa có thời khóa biểu. Bấm <b>Tạo tự động</b> để xếp.</p>
+            }
+        </div>
+    </div>
+</main>

@@ -1,69 +1,117 @@
 @model IEnumerable<aznews.Areas.Admin.Models.tblTimetable>
-
+@using Microsoft.AspNetCore.Mvc.Rendering
 @{
     Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
     var classDict = (Dictionary<int, string>)ViewBag.ClassDict;
     var teacherDict = (Dictionary<int, string>)ViewBag.TeacherDict;
     int stt = 1;
+    var currentClassId = Context.Request.Query["classId"].ToString();
 }
 
+<style>
+    .filter-bar { display: flex; gap: 12px; align-items: center; }
+    .filter-bar .filter-class { width: 240px; }
+    .filter-bar .form-select {
+        height: 44px; border-radius: 8px; border: 1px solid #dfe3ec;
+        background-color: #fff; box-shadow: none;
+    }
+    .filter-bar .form-select:focus {
+        border-color: #4154f1; box-shadow: 0 0 0 3px rgba(65,84,241,.12);
+    }
+    .filter-bar .btn-search {
+        height: 44px; border-radius: 8px; padding: 0 22px;
+        background-color: #4154f1; color: #fff; border: none;
+    }
+    .filter-bar .btn-search:hover { background-color: #3544c9; color: #fff; }
+    .top-actions .btn { height: 44px; display: inline-flex; align-items: center; border-radius: 8px; color: #fff !important; }
+</style>
+
 <main id="main" class="main">
-    <div class="pagetitle">
+    <div class="pagetitle mb-3">
         <h2>Quản lý Thời khóa biểu</h2>
     </div>
 
-    <div class="d-flex align-items-center mb-3 gap-2">
-        <a class="btn btn-success" href="/Admin/Timetable/Create" style="color: #ffffff !important;">
-            <i class="bi bi-file-earmark-text me-1"></i> Thêm mới
-        </a>
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Warning"] != null)
+    {
+        <div class="alert alert-warning">@TempData["Warning"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
 
-        <form method="get" asp-action="Index" class="d-flex gap-2 ms-3">
-            <select name="classId" class="form-select" asp-items="(SelectList)ViewBag.Classes" onchange="this.form.submit()">
-                <option value="">-- Tất cả các lớp --</option>
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <form method="get" asp-action="Index" class="filter-bar">
+            <select name="classId" class="form-select filter-class"
+                    asp-items="(SelectList)ViewBag.Classes">
+                <option value="">Tất cả các lớp</option>
             </select>
+            <button type="submit" class="btn-search">
+                <i class="bi bi-search"></i> Tìm kiếm
+            </button>
         </form>
+
+        <div class="top-actions d-flex gap-2">
+            <a class="btn btn-info" asp-action="Preview" asp-route-classId="@currentClassId">
+                <i class="bi bi-grid-3x3-gap me-1"></i>&nbsp;Xem dạng lưới
+            </a>
+            <a class="btn btn-warning" asp-action="AutoGenerate">
+                <i class="bi bi-magic me-1"></i>&nbsp;Tạo tự động
+            </a>
+            <a class="btn btn-success" href="/Admin/Timetable/Create">
+                <i class="bi bi-plus-lg me-1"></i>&nbsp;Thêm mới
+            </a>
+        </div>
     </div>
 
-    <div class="card recent-sales overflow-auto">
-        <div class="card-body mt-4">
-            <table class="table table-borderless datatable">
-                <thead>
-                    <tr>
-                        <th scope="col">STT</th>
-                        <th scope="col">Lớp</th>
-                        <th scope="col">Thứ</th>
-                        <th scope="col">Tiết</th>
-                        <th scope="col">Môn</th>
-                        <th scope="col">Giáo viên</th>
-                        <th scope="col">Phòng</th>
-                        <th scope="col">Trạng thái</th>
-                        <th scope="col">Chức năng</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model)
-                    {
+    <div class="card border-0 shadow-sm">
+        <div class="card-body mt-3">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
                         <tr>
-                            <th scope="row">@(stt++)</th>
-                            <td>@(classDict.ContainsKey(item.ClassID) ? classDict[item.ClassID] : "")</td>
-                            <td>Thứ @item.DayOfWeek</td>
-                            <td>Tiết @item.Period</td>
-                            <td>@item.SubjectName</td>
-                            <td>@(teacherDict.ContainsKey(item.TeacherUserID) ? teacherDict[item.TeacherUserID] : "")</td>
-                            <td>@item.Room</td>
-                            <td>@(item.IsActive == true ? "Hiển thị" : "Ẩn")</td>
-                            <td>
-                                <a asp-action="Edit" asp-route-id="@item.ID" class="btn btn-primary btn-sm" style="color: #ffffff !important;">
-                                    <i class="bi bi-pencil-square" style="color: #ffffff !important;"></i> Sửa
-                                </a>
-                                <a asp-action="Delete" asp-route-id="@item.ID" class="btn btn-danger btn-sm" style="color: #ffffff !important;">
-                                    <i class="bi bi-trash" style="color: #ffffff !important;"></i> Xóa
-                                </a>
-                            </td>
+                            <th scope="col">STT</th>
+                            <th scope="col">Lớp</th>
+                            <th scope="col">Thứ</th>
+                            <th scope="col">Tiết</th>
+                            <th scope="col">Môn</th>
+                            <th scope="col">Giáo viên</th>
+                            <th scope="col">Phòng</th>
+                            <th scope="col">Trạng thái</th>
+                            <th scope="col" class="text-center">Chức năng</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@(stt++)</td>
+                                <td>@(classDict.ContainsKey(item.ClassID) ? classDict[item.ClassID] : "")</td>
+                                <td>Thứ @item.DayOfWeek</td>
+                                <td>Tiết @item.Period</td>
+                                <td>@item.SubjectName</td>
+                                <td>@(teacherDict.ContainsKey(item.TeacherUserID) ? teacherDict[item.TeacherUserID] : "")</td>
+                                <td>@item.Room</td>
+                                <td>
+                                    <span class="badge @(item.IsActive == true ? "bg-success" : "bg-secondary")">
+                                        @(item.IsActive == true ? "Hiển thị" : "Ẩn")
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <a asp-action="Edit" asp-route-id="@item.ID" class="btn btn-primary btn-sm" title="Sửa"
+                                       style="color:#fff !important;"><i class="bi bi-pencil"></i></a>
+                                    <a asp-action="Delete" asp-route-id="@item.ID" class="btn btn-danger btn-sm" title="Xóa"
+                                       style="color:#fff !important;"><i class="bi bi-trash"></i></a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </main>

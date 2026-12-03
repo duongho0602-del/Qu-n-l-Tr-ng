@@ -5,7 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-
+using aznews.Services;
+using System.Text.Json;
 namespace aznews.Areas.Admin.Controllers
 {
     [Area("Admin")]
@@ -47,6 +48,32 @@ namespace aznews.Areas.Admin.Controllers
             ViewBag.Periods = new SelectList(
                 Enumerable.Range(1, 10).Select(i => new { Value = i, Text = "Tiết " + i }),
                 "Value", "Text", model?.Period);
+
+            // Dữ liệu cho form thêm tay (JS dùng để khóa tiết bận và lọc giáo viên theo môn)
+            var clsNames = _context.SchoolGradeClasses.ToDictionary(c => c.ID, c => c.ClassName ?? "");
+            var slots = _context.Timetables.Where(t => t.IsActive != false).ToList()
+                .Select(t => new
+                {
+                    c = t.ClassID, t = t.TeacherUserID, d = t.DayOfWeek, p = t.Period,
+                    s = t.SubjectName, cn = clsNames.GetValueOrDefault(t.ClassID, "")
+                }).ToList();
+
+            var profiles = _context.Teachers.ToList()
+                .Where(t => t.TeacherUserID != null)
+                .GroupBy(t => t.TeacherUserID!.Value)
+                .ToDictionary(g => g.Key, g => g.First());
+            var teacherList = _context.TeacherUsers.ToList().Select(u => new
+            {
+                id = u.TeacherUserID,
+                name = profiles.TryGetValue(u.TeacherUserID, out var pr) && !string.IsNullOrEmpty(pr.FullName)
+                        ? pr.FullName : u.TeacherUserName,
+                spec = profiles.TryGetValue(u.TeacherUserID, out var pr2) ? pr2.Specialization ?? "" : ""
+            }).ToList();
+
+            var subjectList = _context.Subjects.Where(s => s.IsActive)
+                .OrderBy(s => s.SubjectName).Select(s => s.SubjectName).ToList();
+
+            ViewBag.TTData = JsonSerializer.Serialize(new { slots, teachers = teacherList, subjects = subjectList });
         }
 
         // READ: danh sách, có lọc theo lớp
@@ -62,6 +89,90 @@ namespace aznews.Areas.Admin.Controllers
             ViewBag.ClassDict = _context.SchoolGradeClasses.ToDictionary(c => c.ID, c => c.ClassName ?? "");
             ViewBag.TeacherDict = _context.TeacherUsers.ToDictionary(t => t.TeacherUserID, t => t.TeacherUserName ?? "");
             return View(list);
+        }
+
+        // XEM TRƯỚC: thời khóa biểu dạng lưới theo lớp
+        public IActionResult Preview(int? classId)
+        {
+            var classes = _context.SchoolGradeClasses
+                .Where(c => c.IsActive)
+                .OrderBy(c => c.GradeName).ThenBy(c => c.ClassName)
+                .ToList();
+
+            classId ??= classes.FirstOrDefault()?.ID;
+
+            ViewBag.Classes = new SelectList(classes, "ID", "ClassName", classId);
+            ViewBag.ClassName = classes.FirstOrDefault(c => c.ID == classId)?.ClassName ?? "";
+
+            // Tên thật của giáo viên (nếu chưa có hồ sơ thì dùng tên đăng nhập)
+            var fullNames = _context.Teachers.ToList()
+                .Where(t => t.TeacherUserID != null)
+                .GroupBy(t => t.TeacherUserID!.Value)
+                .ToDictionary(g => g.Key, g => g.First().FullName ?? "");
+            var userNames = _context.TeacherUsers.ToDictionary(u => u.TeacherUserID, u => u.TeacherUserName ?? "");
+            ViewBag.TeacherNames = userNames.ToDictionary(
+                kv => kv.Key,
+                kv => fullNames.TryGetValue(kv.Key, out var n) && n != "" ? n : kv.Value);
+
+            var list = _context.Timetables
+                .Where(t => t.ClassID == classId && t.IsActive == true)
+                .ToList();
+            return View(list);
+        }
+
+        // ===== TẠO THỜI KHÓA BIỂU TỰ ĐỘNG =====
+        [HttpGet]
+        public IActionResult AutoGenerate()
+        {
+            var years = _context.SchoolGradeClasses
+                .Where(c => c.SchoolYear != null).Select(c => c.SchoolYear!)
+                .Distinct().OrderByDescending(y => y).ToList();
+            ViewBag.Years = new SelectList(years);
+
+            // Danh sách học kỳ: nếu DbSet của bạn tên khác "Semesters" thì sửa dòng dưới
+            var semesters = _context.Semesters.ToList()
+                .Select(s => new { s.SemesterID, Text = DashboardHelper.SemesterLabel(s) })
+                .ToList();
+            ViewBag.Semesters = new SelectList(semesters, "SemesterID", "Text");
+            return View();
+        }
+
+        [HttpPost]
+        public IActionResult AutoGenerate(int? semesterId, string? schoolYear, int periodsPerDay = 10, bool clearOld = true)
+        {
+            var classIds = _context.SchoolGradeClasses
+                .Where(c => c.IsActive && (string.IsNullOrEmpty(schoolYear) || c.SchoolYear == schoolYear))
+                .Select(c => c.ID).ToList();
+
+            if (classIds.Count == 0)
+            {
+                TempData["Error"] = "Không có lớp nào để xếp.";
+                return RedirectToAction(nameof(AutoGenerate));
+            }
+
+            var res = TimetableGenerator.Generate(_context, classIds,
+                new TimetableOptions { PeriodsPerDay = periodsPerDay });
+
+            if (res.Items.Count == 0)
+            {
+                TempData["Error"] = "Không xếp được tiết nào. " + string.Join(" | ", res.Problems.Take(5));
+                return RedirectToAction(nameof(AutoGenerate));
+            }
+
+            using var tx = _context.Database.BeginTransaction();
+            if (clearOld)
+            {
+                var old = _context.Timetables.Where(t => classIds.Contains(t.ClassID)).ToList();
+                _context.Timetables.RemoveRange(old);
+            }
+            _context.Timetables.AddRange(res.Items);
+            _context.SaveChanges();
+            tx.Commit();
+
+            TempData["Success"] = $"Đã xếp {res.Items.Count} tiết cho {classIds.Count} lớp.";
+            if (res.Problems.Count > 0)
+                TempData["Warning"] = string.Join(" | ", res.Problems.Take(6));
+            return RedirectToAction(nameof(Index));
         }
 
         // CREATE (GET)
