@@ -1,0 +1,493 @@
+@using aznews.Models
+@using aznews.Areas.Admin.Models
+@model AdminAttendanceViewModel
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    ViewData["Title"] = "Quản lý điểm danh";
+
+    var day = Model.Date;
+    var today = DateTime.Today;
+    var dateText = day.ToString("yyyy-MM-dd");
+    var todayText = today.ToString("yyyy-MM-dd");
+    var weekdays = new[] { "Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy" };
+    var dateLong = $"{weekdays[(int)day.DayOfWeek]}, {day.Day} tháng {day.Month}, {day.Year}";
+
+    var message = TempData["AttendanceMessage"] as string;
+    var isError = TempData["AttendanceError"] != null;
+
+    var prevUrl = Url.Action("Index", "Attendance", new { area = "Admin", classId = Model.ClassId, date = day.AddDays(-1).ToString("yyyy-MM-dd") });
+    var nextUrl = Url.Action("Index", "Attendance", new { area = "Admin", classId = Model.ClassId, date = day.AddDays(1).ToString("yyyy-MM-dd") });
+    var todayUrl = Url.Action("Index", "Attendance", new { area = "Admin", classId = Model.ClassId, date = todayText });
+    var canNext = day < today;
+    string RateText(double? r) => r.HasValue ? r.Value.ToString("0.#") + "%" : "—";
+}
+
+<style>
+    .att { --a-p: var(--p, #4f5bd5); --a-pl: var(--pl, #eef0fd); --a-ink: var(--ink, #1b2437); --a-mut: var(--mut, #6b7488); --a-bd: var(--bd, #e6e9f0);
+           --a-bg: var(--bg, #f5f6fb); --a-g: var(--g, #0f8a74); --a-gl: var(--gl, #e3f5f0); --a-o: var(--o, #d98a1f); --a-ol: var(--ol, #fdf1dc);
+           --a-b: #3679ca; --a-bl: #eaf2ff; --a-r: #d64545; --a-rl: #fdecec;
+           padding: 24px 28px 56px; max-width: 1180px; color: var(--a-ink); }
+    .att *, .att *::before, .att *::after { box-sizing: border-box; }
+    .att label { margin: 0; }
+
+    .att-head { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-end; justify-content: space-between; margin-bottom: 22px; }
+    .att .att-title { margin: 0; font-size: 24px; font-weight: 600; line-height: 1.2; }
+    .att .att-sub { margin: 4px 0 0; color: var(--a-mut); font-size: 13px; }
+
+    .att-datenav { display: flex; align-items: center; gap: 8px; }
+    .att-datenav form { margin: 0; }
+    .att-iconbtn { width: 38px; height: 38px; display: inline-grid; place-items: center; flex: none; border-radius: 10px;
+                   border: 1px solid var(--a-bd); background: #fff; color: var(--a-ink); text-decoration: none; }
+    .att-iconbtn:hover { background: var(--a-bg); color: var(--a-ink); }
+    .att-iconbtn[aria-disabled="true"] { opacity: .4; pointer-events: none; }
+    .att .att-input { height: 38px; padding: 0 12px; border-radius: 10px; font: inherit; font-size: 13px; color: var(--a-ink);
+                      border: 1px solid var(--a-bd); background: #fff; }
+    .att .att-input:focus { outline: 0; border-color: var(--a-p); box-shadow: 0 0 0 3px rgba(79, 91, 213, .15); }
+
+    .att-btn { height: 38px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--a-bd); background: #fff; color: var(--a-ink);
+               font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .att-btn:hover { background: var(--a-bg); color: var(--a-ink); }
+    .att-btn:focus-visible, .att-iconbtn:focus-visible, .att-class:focus-visible { outline: 2px solid var(--a-p); outline-offset: 2px; }
+    .att-btn.primary { background: var(--a-p); border-color: var(--a-p); color: #fff; padding: 0 24px; }
+    .att-btn.primary:hover { filter: brightness(1.08); background: var(--a-p); color: #fff; }
+    .att-btn:disabled { opacity: .65; cursor: default; }
+
+    .att-alert { margin: 0 0 18px; padding: 12px 16px; border-radius: 10px; font-size: 13px; background: var(--a-gl); color: var(--a-g); border: 1px solid rgba(15, 138, 116, .25); }
+    .att-alert.error { background: var(--a-rl); color: var(--a-r); border-color: rgba(214, 69, 69, .3); }
+
+    .att-label { margin: 0 0 10px; font-size: 13px; font-weight: 600; }
+    .att-label span { margin-left: 6px; font-weight: 400; color: var(--a-mut); }
+    .att-classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; margin-bottom: 20px; }
+    .att-class { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 10px; border-radius: 10px; text-align: center;
+                 background: #fff; border: 1px solid var(--a-bd); color: var(--a-mut); text-decoration: none; font-size: 11px; }
+    .att-class:hover { border-color: var(--a-p); color: var(--a-mut); }
+    .att-class-name { font-size: 18px; font-weight: 600; color: var(--a-ink); }
+    .att-class.active { background: var(--a-gl); border-color: var(--a-g); }
+    .att-class.active .att-class-name { color: var(--a-g); }
+
+    .att-card { background: #fff; border: 1px solid var(--a-bd); border-radius: 12px; overflow: hidden; }
+    .att-card-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--a-bd); }
+    .att-card-title { font-size: 16px; font-weight: 600; }
+    .att-card-sub { margin-top: 2px; font-size: 12px; color: var(--a-mut); }
+    .att-badge { padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; background: var(--a-ol); color: var(--a-o); }
+    .att-badge.done { background: var(--a-gl); color: var(--a-g); }
+
+    .att-summary { padding: 14px 20px; border-bottom: 1px solid var(--a-bd); }
+    .att-track { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--a-bg); }
+    .att-track .seg { height: 100%; width: 0; transition: width .25s ease; }
+    .seg.present, .att-dot.present { background: var(--a-g); }
+    .seg.late, .att-dot.late { background: var(--a-o); }
+    .seg.excused, .att-dot.excused { background: var(--a-b); }
+    .seg.absent, .att-dot.absent { background: var(--a-r); }
+    .att-legend { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--a-mut); }
+    .att-legend li { display: flex; align-items: center; gap: 7px; }
+    .att-legend b { color: var(--a-ink); font-size: 13px; }
+    .att-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+
+    .att-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--a-bd); background: var(--a-bg); }
+    .att-search { position: relative; flex: 1 1 240px; max-width: 340px; display: block; }
+    .att-search svg { position: absolute; left: 12px; top: 11px; color: var(--a-mut); pointer-events: none; }
+    .att-search .att-input { width: 100%; padding-left: 36px; }
+
+    .att-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 11px 20px; border-bottom: 1px solid var(--a-bd); box-shadow: inset 3px 0 0 transparent; }
+    .att-row[hidden] { display: none; }
+    .att-row:last-child { border-bottom: 0; }
+    .att-row:hover { background: #fafbfe; }
+    .att-row[data-s="4"] { box-shadow: inset 3px 0 0 var(--a-o); }
+    .att-row[data-s="2"] { box-shadow: inset 3px 0 0 var(--a-b); }
+    .att-row[data-s="3"] { box-shadow: inset 3px 0 0 var(--a-r); }
+
+    .att-who { display: flex; align-items: center; gap: 12px; flex: 1 1 220px; min-width: 0; }
+    .att-avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600;
+                  background: hsl(var(--h) 70% 93%); color: hsl(var(--h) 55% 32%); }
+    .att-who-text { display: flex; flex-direction: column; min-width: 0; }
+    .att-name { font-size: 13px; font-weight: 600; }
+    .att-code { font-size: 11px; color: var(--a-mut); }
+
+    .att-seg { display: inline-flex; flex: 0 0 auto; border: 1px solid var(--a-bd); border-radius: 8px; overflow: hidden; background: #fff; }
+    .att-opt { position: relative; display: flex; }
+    .att-opt + .att-opt { border-left: 1px solid var(--a-bd); }
+    .att-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .att-opt label { padding: 7px 13px; font-size: 12px; color: var(--a-mut); cursor: pointer; white-space: nowrap; }
+    .att-opt:hover label { background: var(--a-bg); }
+    .att-opt input:focus-visible + label { outline: 2px solid var(--a-p); outline-offset: -2px; }
+    .att-opt.present input:checked + label { background: var(--a-g); color: #fff; font-weight: 600; }
+    .att-opt.late input:checked + label { background: var(--a-o); color: #fff; font-weight: 600; }
+    .att-opt.excused input:checked + label { background: var(--a-b); color: #fff; font-weight: 600; }
+    .att-opt.absent input:checked + label { background: var(--a-r); color: #fff; font-weight: 600; }
+
+    .att .att-note { flex: 1 1 170px; min-width: 130px; }
+    .att-noresult { padding: 22px; text-align: center; color: var(--a-mut); }
+    .att-noresult[hidden] { display: none; }
+
+    .att-foot { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: 1px solid var(--a-bd); background: var(--a-bg); }
+    .att-foot-info { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; font-size: 12px; }
+    .att-rate { font-weight: 600; font-size: 13px; }
+    .att-hint { color: var(--a-mut); }
+    .att-hint.dirty { color: var(--a-o); font-weight: 600; }
+
+    .att-empty { padding: 36px 24px; text-align: center; color: var(--a-mut); background: #fff; border: 1px dashed var(--a-bd); border-radius: 12px; font-size: 13px; line-height: 1.6; }
+    .att-empty b { display: block; margin-bottom: 4px; font-size: 15px; color: var(--a-ink); }
+
+    /* edulink.css có rule ".edu a { color }" nên cần tăng độ ưu tiên cho các nút dạng link */
+    .att a.att-iconbtn, .att a.att-iconbtn:hover, .att a.att-btn, .att a.att-btn:hover { color: var(--a-ink); }
+    .att a.att-class, .att a.att-class:hover { color: var(--a-mut); }
+
+
+    /* ---- Riêng trang Admin ---- */
+    /* Căn lề: có khoảng trống trên/dưới/hai bên và căn giữa trong vùng nội dung (trước đây padding = 0 nên dính sát thanh bên) */
+    .main > .att { box-sizing: border-box; padding: 28px 32px 56px; max-width: 1344px; margin: 0 auto; }
+    .att-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .att-stat { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; background: #fff; border: 1px solid var(--a-bd); border-radius: 12px; }
+    .att-stat span { font-size: 12px; color: var(--a-mut); }
+    .att-stat b { font-size: 24px; font-weight: 600; line-height: 1.1; }
+    .att-stat small { font-size: 11px; color: var(--a-mut); }
+    .att-stat.present b { color: var(--a-g); }
+    .att-stat.late b { color: var(--a-o); }
+    .att-stat.excused b { color: var(--a-b); }
+    .att-stat.absent b { color: var(--a-r); }
+    .att-tablewrap { overflow-x: auto; }
+    .att-table { width: 100%; margin: 0; border-collapse: collapse; font-size: 13px; }
+    .att-table th { padding: 10px 14px; text-align: left; white-space: nowrap; font-size: 11px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--a-mut); background: var(--a-bg); border: 0; }
+    .att-table td { padding: 11px 14px; white-space: nowrap; border-top: 1px solid var(--a-bd); vertical-align: middle; }
+    .att-table .num { text-align: center; }
+    .att-table tr.sel td { background: var(--a-pl); }
+    .att-table .cls-name { font-weight: 600; }
+    .att-rate-badge { padding: 4px 9px; border-radius: 6px; font-size: 11px; font-weight: 600; background: var(--a-gl); color: var(--a-g); }
+    .att-rate-badge.warn { background: var(--a-ol); color: var(--a-o); }
+    .att-rate-badge.bad { background: var(--a-rl); color: var(--a-r); }
+    .att-table .att-btn { height: 32px; padding: 0 12px; font-size: 12px; }
+    .att-section { margin: 0 0 14px; font-size: 15px; font-weight: 600; }
+    .att-detail-wrap { margin-top: 28px; scroll-margin-top: 20px; }
+
+    @@media (max-width: 640px) {
+        .main > .att { padding: 20px 16px 40px; }
+    }
+    @@media (prefers-reduced-motion: reduce) { .att-track .seg { transition: none; } }
+</style>
+
+<main id="main" class="main">
+<div class="att">
+    <div class="att-head">
+        <div>
+            <h1 class="att-title">Quản lý điểm danh</h1>
+            <p class="att-sub">@dateLong • Toàn trường</p>
+        </div>
+
+        <div class="att-datenav">
+            <a class="att-iconbtn" href="@prevUrl" aria-label="Ngày trước" title="Ngày trước">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg>
+            </a>
+            <form method="get" action="@Url.Action("Index", "Attendance", new { area = "Admin" })">
+                @if (Model.ClassId.HasValue)
+                {
+                    <input type="hidden" name="classId" value="@Model.ClassId" />
+                }
+                <input type="date" name="date" class="att-input" value="@dateText" max="@todayText" onchange="this.form.submit()" aria-label="Chọn ngày" />
+            </form>
+            @if (canNext)
+            {
+                <a class="att-iconbtn" href="@nextUrl" aria-label="Ngày sau" title="Ngày sau">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg>
+                </a>
+            }
+            else
+            {
+                <span class="att-iconbtn" aria-disabled="true" aria-label="Ngày sau" title="Ngày sau">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg>
+                </span>
+            }
+            <a class="att-btn" href="@todayUrl">Hôm nay</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="att-alert @(isError ? "error" : "")" role="status">@message</div>
+    }
+
+    <div class="att-stats">
+        <div class="att-stat">
+            <span>Tổng học sinh</span>
+            <b>@Model.TotalStudents</b>
+            <small>@Model.Classes.Count lớp</small>
+        </div>
+        <div class="att-stat present"><span>Có mặt</span><b>@Model.Present</b><small>Các lớp đã điểm danh</small></div>
+        <div class="att-stat late"><span>Đi trễ</span><b>@Model.Late</b></div>
+        <div class="att-stat excused"><span>Vắng có phép</span><b>@Model.Excused</b></div>
+        <div class="att-stat absent"><span>Vắng không phép</span><b>@Model.Absent</b></div>
+        <div class="att-stat">
+            <span>Tỷ lệ đi học</span>
+            <b>@RateText(Model.Rate)</b>
+            <small>Đã điểm danh @Model.ClassesTaken/@Model.Classes.Count lớp</small>
+        </div>
+    </div>
+
+    @if (Model.Classes.Count == 0)
+    {
+        <div class="att-empty">
+            <b>Chưa có lớp học nào</b>
+            Hãy thêm lớp ở mục Lớp học trước khi điểm danh.
+        </div>
+    }
+    else
+    {
+        <div class="att-card">
+            <div class="att-card-head">
+                <div>
+                    <div class="att-card-title">Tình hình điểm danh theo lớp</div>
+                    <div class="att-card-sub">Chọn "Xem / Sửa" để mở chi tiết và chỉnh sửa điểm danh của lớp</div>
+                </div>
+            </div>
+            <div class="att-tablewrap">
+                <table class="att-table">
+                    <thead>
+                        <tr>
+                            <th>Lớp</th>
+                            <th class="num">Sĩ số</th>
+                            <th class="num">Có mặt</th>
+                            <th class="num">Đi trễ</th>
+                            <th class="num">Có phép</th>
+                            <th class="num">Không phép</th>
+                            <th class="num">Tỷ lệ đi học</th>
+                            <th>Người điểm danh</th>
+                            <th>Trạng thái</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.Classes)
+                        {
+                            var rateCss = c.Rate == null ? "" : (c.Rate >= 95 ? "" : (c.Rate >= 90 ? "warn" : "bad"));
+                            <tr class="@(Model.ClassId == c.ClassId ? "sel" : "")">
+                                <td class="cls-name">@c.ClassName</td>
+                                <td class="num">@c.Total</td>
+                                <td class="num">@(c.Taken ? c.Present.ToString() : "—")</td>
+                                <td class="num">@(c.Taken ? c.Late.ToString() : "—")</td>
+                                <td class="num">@(c.Taken ? c.Excused.ToString() : "—")</td>
+                                <td class="num">@(c.Taken ? c.Absent.ToString() : "—")</td>
+                                <td class="num">
+                                    @if (c.Rate.HasValue)
+                                    {
+                                        <span class="att-rate-badge @rateCss">@RateText(c.Rate)</span>
+                                    }
+                                    else
+                                    {
+                                        <span>—</span>
+                                    }
+                                </td>
+                                <td>@(c.TakenBy ?? "—")</td>
+                                <td><span class="att-badge @(c.Taken ? "done" : "")">@(c.Taken ? "Đã điểm danh" : "Chưa điểm danh")</span></td>
+                                <td>
+                                    <a class="att-btn" href="@(Url.Action("Index", "Attendance", new { area = "Admin", classId = c.ClassId, date = dateText }))#att-detail">@(c.Taken ? "Xem / Sửa" : "Điểm danh")</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (Model.ClassId.HasValue)
+        {
+            <div class="att-detail-wrap" id="att-detail">
+                <h2 class="att-section">Chi tiết lớp @Model.ClassName</h2>
+                @if (Model.Students.Count == 0)
+                {
+                    <div class="att-empty">Lớp này chưa có học sinh.</div>
+                }
+                else
+                {
+    <form method="post" action="@Url.Action("Save", "Attendance", new { area = "Admin" })" id="att-form" class="att-card">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="classId" value="@Model.ClassId" />
+        <input type="hidden" name="date" value="@dateText" />
+
+        <div class="att-card-head">
+            <div>
+                <div class="att-card-title">Lớp @Model.ClassName</div>
+                <div class="att-card-sub">@Model.Students.Count học sinh • @dateLong</div>
+            </div>
+            <span class="att-badge @(Model.AlreadySaved ? "done" : "")">@(Model.AlreadySaved ? "Đã điểm danh" : "Chưa điểm danh")</span>
+        </div>
+
+        <div class="att-summary">
+            <div class="att-track" aria-hidden="true">
+                @foreach (var st in AttendanceStatus.All)
+                {
+                    <span class="seg @st.Css" id="att-b@st.Value"></span>
+                }
+            </div>
+            <ul class="att-legend">
+                @foreach (var st in AttendanceStatus.All)
+                {
+                    <li><i class="att-dot @st.Css"></i>@st.Label <b id="att-c@st.Value">0</b></li>
+                }
+            </ul>
+        </div>
+
+        <div class="att-toolbar">
+            <label class="att-search">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+                <input type="search" id="att-search" class="att-input" placeholder="Tìm theo tên hoặc mã học sinh" autocomplete="off" aria-label="Tìm học sinh" />
+            </label>
+            <button type="button" class="att-btn" id="att-all-present">Đánh dấu tất cả có mặt</button>
+        </div>
+
+        <div class="att-list">
+            @for (var i = 0; i < Model.Students.Count; i++)
+            {
+                var s = Model.Students[i];
+                var nameTrim = (s.Name ?? "").Trim();
+                var nameParts = nameTrim.Split(' ');
+                var lastPart = nameParts.Length > 0 ? nameParts[nameParts.Length - 1] : "";
+                var initial = lastPart.Length > 0 ? lastPart.Substring(0, 1).ToUpper() : "?";
+                var hue = (s.StudentId * 47) % 360;
+                var searchText = s.Name + " " + s.Code;
+                <div class="att-row" data-s="@s.Status" data-search="@searchText">
+                    <div class="att-who">
+                        <span class="att-avatar" style="--h:@hue" aria-hidden="true">@initial</span>
+                        <span class="att-who-text">
+                            <span class="att-name">@s.Name</span>
+                            @if (!string.IsNullOrEmpty(s.Code))
+                            {
+                                <span class="att-code">@s.Code</span>
+                            }
+                        </span>
+                        <input type="hidden" name="items[@i].StudentId" value="@s.StudentId" />
+                    </div>
+
+                    <div class="att-seg" role="radiogroup" aria-label="Trạng thái của @s.Name">
+                        @foreach (var st in AttendanceStatus.All)
+                        {
+                            var rid = "st-" + s.StudentId + "-" + st.Value;
+                            <span class="att-opt @st.Css">
+                                <input type="radio" id="@rid" name="items[@i].Status" value="@st.Value" checked="@(s.Status == st.Value ? "checked" : null)" />
+                                <label for="@rid" title="@st.Label">@st.Short</label>
+                            </span>
+                        }
+                    </div>
+
+                    <input type="text" class="att-input att-note" name="items[@i].Note" value="@s.Note" maxlength="200" placeholder="Ghi chú" aria-label="Ghi chú của @s.Name" />
+                </div>
+            }
+        </div>
+        <div class="att-noresult" id="att-noresult" hidden>Không tìm thấy học sinh phù hợp.</div>
+
+        <div class="att-foot">
+            <div class="att-foot-info">
+                <span class="att-rate" id="att-rate"></span>
+                <span class="att-hint" id="att-hint">@(Model.AlreadySaved ? "Đã lưu trước đó" : "Chưa lưu cho ngày này")</span>
+            </div>
+            <button type="submit" class="att-btn primary" id="att-save">Lưu điểm danh</button>
+        </div>
+    </form>
+
+    <script>
+        (function () {
+            var form = document.getElementById('att-form');
+            if (!form) return;
+
+            var rows = form.querySelectorAll('.att-row');
+            var total = rows.length;
+            var hint = document.getElementById('att-hint');
+            var dirty = false;
+            var saving = false;
+
+            function fold(text) {
+                return (text || '').toLowerCase().normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+            }
+
+            function refresh() {
+                var c = { 1: 0, 2: 0, 3: 0, 4: 0 };
+                rows.forEach(function (row) {
+                    var r = row.querySelector('input[type=radio]:checked');
+                    var v = r ? r.value : '1';
+                    row.setAttribute('data-s', v);
+                    c[v]++;
+                });
+                for (var k = 1; k <= 4; k++) {
+                    var cEl = document.getElementById('att-c' + k);
+                    var bEl = document.getElementById('att-b' + k);
+                    if (cEl) cEl.textContent = c[k];
+                    if (bEl) bEl.style.width = (total ? c[k] * 100 / total : 0) + '%';
+                }
+                var attended = c[1] + c[4];
+                var rateEl = document.getElementById('att-rate');
+                if (rateEl) {
+                    rateEl.textContent = 'Đi học ' + attended + '/' + total + ' (' + (total ? Math.round(attended * 100 / total) : 0) + '%)';
+                }
+            }
+
+            function markDirty() {
+                if (dirty) return;
+                dirty = true;
+                hint.textContent = 'Có thay đổi chưa lưu';
+                hint.classList.add('dirty');
+            }
+
+            form.addEventListener('change', function (e) {
+                if (e.target.type === 'radio') { refresh(); markDirty(); }
+            });
+            form.addEventListener('input', function (e) {
+                if (e.target.classList.contains('att-note')) markDirty();
+            });
+
+            form.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'submit') {
+                    e.preventDefault();
+                }
+            });
+
+            var allPresentBtn = document.getElementById('att-all-present');
+            if (allPresentBtn) {
+                allPresentBtn.addEventListener('click', function () {
+                    form.querySelectorAll('input[type=radio][value="1"]').forEach(function (r) { r.checked = true; });
+                    refresh();
+                    markDirty();
+                });
+            }
+
+            var search = document.getElementById('att-search');
+            var noResult = document.getElementById('att-noresult');
+            if (search) {
+                search.addEventListener('input', function () {
+                    var q = fold(search.value.trim());
+                    var shown = 0;
+                    rows.forEach(function (row) {
+                        var hit = !q || fold(row.getAttribute('data-search')).indexOf(q) !== -1;
+                        row.hidden = !hit;
+                        if (hit) shown++;
+                    });
+                    if (noResult) noResult.hidden = shown !== 0;
+                });
+            }
+
+            // Đến từ ô tìm kiếm trên cùng (?q=...): lọc sẵn đúng học sinh đó
+            var preset = new URLSearchParams(window.location.search).get('q');
+            if (search && preset) {
+                search.value = preset;
+                search.dispatchEvent(new Event('input'));
+            }
+
+            form.addEventListener('submit', function () {
+                saving = true;
+                var btn = document.getElementById('att-save');
+                btn.disabled = true;
+                btn.textContent = 'Đang lưu...';
+            });
+
+            window.addEventListener('beforeunload', function (e) {
+                if (dirty && !saving) { e.preventDefault(); e.returnValue = ''; }
+            });
+
+            refresh();
+        })();
+    </script>
+                }
+            </div>
+        }
+    }
+</div>
+</main>

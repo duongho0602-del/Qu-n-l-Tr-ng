@@ -1,0 +1,151 @@
+@model aznews.Models.GlobalSearchViewModel
+@{
+    ViewData["Title"] = "Kết quả tìm kiếm";
+    var total = Model.Groups.Sum(g => g.Hits.Count);
+}
+
+<style>
+    .gs-page {
+        --gs-accent: #1f7a63;
+        --gs-line: rgba(128, 128, 128, .28);
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 24px 16px 56px;
+    }
+
+    .gs-muted {
+        opacity: .72;
+    }
+
+    .gs-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .gs-sub {
+        margin: 6px 0 0;
+        font-size: .95rem;
+    }
+
+    .gs-notice {
+        margin: 20px 0 0;
+        padding: 12px 16px;
+        font-size: .9rem;
+        border-left: 4px solid #c2850c;
+        background: rgba(194, 133, 12, .12);
+    }
+
+    .gs-notice ul {
+        margin: 8px 0 0;
+        padding-left: 20px;
+    }
+
+    .gs-group {
+        margin-top: 36px;
+    }
+
+    .gs-group h2 {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        font-size: 1rem;
+        font-weight: 700;
+        margin: 0;
+        padding-bottom: 10px;
+        border-bottom: 2px solid var(--gs-accent);
+    }
+
+    .gs-group h2 span {
+        font-weight: 400;
+        font-size: .875rem;
+    }
+
+    .gs-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .gs-list li {
+        padding: 13px 0;
+        border-bottom: 1px solid var(--gs-line);
+    }
+
+    .gs-hit-title {
+        display: block;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .gs-hit-detail {
+        display: block;
+        margin-top: 2px;
+        font-size: .875rem;
+        overflow-wrap: anywhere;
+    }
+
+    .gs-more {
+        margin: 10px 0 0;
+        font-size: .85rem;
+    }
+
+    .gs-empty {
+        margin-top: 28px;
+    }
+</style>
+
+<div class="gs-page">
+    <h1 class="gs-title">Kết quả tìm kiếm</h1>
+
+    @if (Model.Query.Length == 0)
+    {
+        <p class="gs-muted gs-empty">Nhập từ khóa vào thanh tìm kiếm phía trên rồi nhấn Enter.</p>
+    }
+    else
+    {
+        <p class="gs-sub gs-muted">@total kết quả cho “@(Model.Query)”</p>
+
+        @if (Model.Errors.Count > 0)
+        {
+            <div class="gs-notice" role="alert">
+                Không tìm được trong một số bảng:
+                <ul>
+                    @foreach (var err in Model.Errors)
+                    {
+                        <li>@err</li>
+                    }
+                </ul>
+            </div>
+        }
+
+        @if (total == 0)
+        {
+            <p class="gs-muted gs-empty">Không tìm thấy kết quả nào. Thử từ khóa ngắn hơn hoặc gõ không dấu.</p>
+        }
+
+        @foreach (var g in Model.Groups)
+        {
+            <section class="gs-group">
+                <h2>@g.Label <span class="gs-muted">@g.Hits.Count kết quả</span></h2>
+                <ul class="gs-list">
+                    @foreach (var h in g.Hits)
+                    {
+                        <li>
+                            <span class="gs-hit-title">@h.Title</span>
+                            @if (!string.IsNullOrEmpty(h.Detail))
+                            {
+                                <span class="gs-hit-detail gs-muted">@h.Detail</span>
+                            }
+                        </li>
+                    }
+                </ul>
+                @if (g.Hits.Count >= 20)
+                {
+                    <p class="gs-more gs-muted">Chỉ hiển thị 20 kết quả đầu tiên. Hãy gõ từ khóa cụ thể hơn để thu hẹp.</p>
+                }
+            </section>
+        }
+    }
+</div>

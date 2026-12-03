@@ -1,0 +1,398 @@
+@model aznews.Models.StatisticsViewModel
+@{
+    ViewData["Title"] = "Thống kê hệ thống";
+
+    var vi = new System.Globalization.CultureInfo("vi-VN");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+
+    // Tính phần trăm cho CSS (bắt buộc dùng dấu chấm thập phân nên dùng InvariantCulture)
+    Func<int, int, string> pct = (value, max) =>
+        max <= 0 ? "0" : (value * 100.0 / max).ToString("0.##", inv);
+
+    var avgPerClass = Model.Classes > 0 ? (double)Model.Students / Model.Classes : 0;
+
+    var people = new[]
+    {
+        (Name: "Học sinh", Count: Model.Students),
+        (Name: "Giáo viên", Count: Model.Teachers)
+    };
+    var peopleMax = people.Max(p => p.Count);
+
+    var academics = new[]
+    {
+        (Name: "Lớp học", Count: Model.Classes),
+        (Name: "Môn học", Count: Model.Subjects),
+        (Name: "Học kỳ", Count: Model.Semesters),
+        (Name: "Điểm đã nhập", Count: Model.Scores),
+        (Name: "Lượt điểm danh", Count: Model.AttendanceRecords)
+    };
+
+    var accounts = new[]
+    {
+        (Name: "Học sinh", Count: Model.StudentAccounts, Color: "#1f7a63"),
+        (Name: "Giáo viên", Count: Model.TeacherAccounts, Color: "#3b6ea5"),
+        (Name: "Quản trị", Count: Model.AdminAccounts, Color: "#c2850c")
+    };
+    var totalAccounts = accounts.Sum(a => a.Count);
+}
+
+<style>
+    .tk-page {
+        --tk-accent: #1f7a63;
+        --tk-line: rgba(128, 128, 128, .28);
+        --tk-track: rgba(128, 128, 128, .18);
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 24px 16px 56px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .tk-muted {
+        opacity: .72;
+    }
+
+    .tk-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .tk-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .tk-stamp {
+        margin: 4px 0 0;
+        font-size: .875rem;
+    }
+
+    .tk-actions {
+        display: flex;
+        gap: 8px;
+    }
+
+    .tk-btn {
+        border: 1px solid var(--tk-line);
+        background: transparent;
+        color: inherit;
+        padding: 8px 14px;
+        border-radius: 6px;
+        font: inherit;
+        font-size: .9rem;
+        cursor: pointer;
+        text-decoration: none;
+        line-height: 1.2;
+    }
+
+    .tk-btn:hover {
+        border-color: var(--tk-accent);
+    }
+
+    .tk-btn:focus-visible {
+        outline: 2px solid var(--tk-accent);
+        outline-offset: 2px;
+    }
+
+    .tk-notice {
+        margin: 20px 0 0;
+        padding: 12px 16px;
+        font-size: .9rem;
+        border-left: 4px solid #c2850c;
+        background: rgba(194, 133, 12, .12);
+    }
+
+    .tk-notice ul {
+        margin: 8px 0 0;
+        padding-left: 20px;
+    }
+
+    .tk-hero {
+        margin: 40px 0 44px;
+    }
+
+    .tk-headline {
+        font-size: clamp(1.6rem, 4.2vw, 2.5rem);
+        font-weight: 700;
+        line-height: 1.15;
+        letter-spacing: -.01em;
+        margin: 0;
+    }
+
+    .tk-lede {
+        margin: 12px 0 0;
+        max-width: 60ch;
+        font-size: 1.05rem;
+        line-height: 1.5;
+    }
+
+    .tk-columns {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px 56px;
+        margin-bottom: 44px;
+    }
+
+    .tk-section h3 {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        font-size: 1rem;
+        font-weight: 700;
+        margin: 0;
+        padding-bottom: 10px;
+        border-bottom: 2px solid var(--tk-accent);
+    }
+
+    .tk-section h3 span {
+        font-weight: 400;
+        font-size: .875rem;
+    }
+
+    .tk-row {
+        display: grid;
+        grid-template-columns: 104px 1fr auto;
+        align-items: center;
+        gap: 14px;
+        padding: 13px 0;
+        border-bottom: 1px solid var(--tk-line);
+    }
+
+    .tk-row--plain {
+        grid-template-columns: 1fr auto;
+    }
+
+    .tk-bar {
+        height: 10px;
+        background: var(--tk-track);
+        border-radius: 2px;
+        overflow: hidden;
+    }
+
+    .tk-bar>span {
+        display: block;
+        height: 100%;
+        background: var(--tk-accent);
+    }
+
+    .tk-value {
+        font-size: 1.15rem;
+        font-weight: 700;
+        min-width: 4ch;
+        text-align: right;
+    }
+
+    .tk-stack {
+        display: flex;
+        height: 18px;
+        margin: 16px 0 6px;
+        background: var(--tk-track);
+        border-radius: 2px;
+        overflow: hidden;
+    }
+
+    .tk-stack>span {
+        display: block;
+        height: 100%;
+    }
+
+    .tk-legend {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .tk-legend li {
+        display: grid;
+        grid-template-columns: 14px 1fr auto 56px;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--tk-line);
+    }
+
+    .tk-legend i {
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        display: block;
+    }
+
+    .tk-legend b {
+        font-size: 1.05rem;
+    }
+
+    .tk-legend .tk-muted {
+        text-align: right;
+        font-size: .875rem;
+    }
+
+    .tk-feed {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .tk-feed li {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        padding: 13px 0;
+        border-bottom: 1px solid var(--tk-line);
+    }
+
+    .tk-feed-title {
+        overflow-wrap: anywhere;
+    }
+
+    .tk-feed time {
+        font-size: .85rem;
+        white-space: nowrap;
+    }
+
+    .tk-empty {
+        margin: 16px 0 0;
+    }
+
+    @@media (max-width: 820px) {
+        .tk-columns {
+            grid-template-columns: 1fr;
+            gap: 36px;
+            margin-bottom: 36px;
+        }
+    }
+
+    @@media print {
+        .tk-actions {
+            display: none;
+        }
+
+        .tk-page {
+            padding: 0;
+        }
+    }
+</style>
+
+<div class="tk-page">
+
+    <header class="tk-head">
+        <div>
+            <h1 class="tk-title">Thống kê hệ thống</h1>
+            <p class="tk-muted tk-stamp">Số liệu lúc @Model.GeneratedAt.ToString("HH:mm dd/MM/yyyy", inv)</p>
+        </div>
+        <div class="tk-actions">
+            <a class="tk-btn" href="@Url.Action("Index")">Làm mới</a>
+            <button type="button" class="tk-btn" onclick="window.print()">In báo cáo</button>
+        </div>
+    </header>
+
+    @if (Model.Errors.Count > 0)
+    {
+        <div class="tk-notice" role="alert">
+            Không đọc được một số bảng nên số liệu tương ứng đang hiện 0. Kiểm tra lại tên bảng trong
+            StatisticsController.cs:
+            <ul>
+                @foreach (var err in Model.Errors)
+                {
+                    <li>@err</li>
+                }
+            </ul>
+        </div>
+    }
+    <section class="tk-hero">
+        <h2 class="tk-headline">@Model.Students.ToString("N0", vi) học sinh trong @Model.Classes.ToString("N0", vi) lớp
+        </h2>
+        @if (Model.Classes > 0)
+        {
+            <p class="tk-lede">
+                Trung bình @avgPerClass.ToString("0.#", vi) học sinh mỗi lớp.
+                Hệ thống có @Model.Teachers.ToString("N0", vi) giáo viên.
+            </p>
+        }
+        else
+        {
+            <p class="tk-lede">Chưa có lớp học nào được tạo.</p>
+        }
+    </section>
+
+    <div class="tk-columns">
+        <section class="tk-section">
+            <h3>Con người</h3>
+            @foreach (var p in people)
+            {
+                <div class="tk-row">
+                    <span>@p.Name</span>
+                    <div class="tk-bar"><span style="width:@(pct(p.Count, peopleMax))%"></span></div>
+                    <span class="tk-value">@p.Count.ToString("N0", vi)</span>
+                </div>
+            }
+        </section>
+
+        <section class="tk-section">
+            <h3>Học vụ</h3>
+            @foreach (var a in academics)
+            {
+                <div class="tk-row tk-row--plain">
+                    <span>@a.Name</span>
+                    <span class="tk-value">@a.Count.ToString("N0", vi)</span>
+                </div>
+            }
+        </section>
+    </div>
+
+    <div class="tk-columns">
+        <section class="tk-section">
+            <h3>Tài khoản đăng nhập <span class="tk-muted">Tổng @totalAccounts.ToString("N0", vi)</span></h3>
+
+            <div class="tk-stack" role="img" aria-label="Tỉ lệ tài khoản theo vai trò">
+                @if (totalAccounts > 0)
+                {
+                    foreach (var a in accounts)
+                    {
+                        <span style="width:@(pct(a.Count, totalAccounts))%; background:@a.Color"></span>
+                    }
+                }
+            </div>
+
+            <ul class="tk-legend">
+                @foreach (var a in accounts)
+                {
+                    <li>
+                        <i style="background:@a.Color"></i>
+                        <span>@a.Name</span>
+                        <b>@a.Count.ToString("N0", vi)</b>
+                        <span class="tk-muted">@(totalAccounts > 0 ? (a.Count * 100.0 / totalAccounts).ToString("0.#", vi) :
+                                  "0")%</span>
+                        </li>
+                    }
+                </ul>
+            </section>
+
+            <section class="tk-section">
+                <h3>Thông báo gần đây <span class="tk-muted">Tổng @Model.Notifications.ToString("N0", vi)</span></h3>
+
+                @if (Model.RecentNotifications.Count > 0)
+                {
+                    <ul class="tk-feed">
+                        @foreach (var n in Model.RecentNotifications)
+                        {
+                            <li>
+                                <span class="tk-feed-title">@n.Title</span>
+                                <time class="tk-muted">@n.CreatedDate.ToString("dd/MM/yyyy HH:mm", inv)</time>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="tk-muted tk-empty">Chưa có thông báo nào được gửi.</p>
+                }
+            </section>
+        </div>
+
+    </div>
