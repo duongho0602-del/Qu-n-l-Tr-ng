@@ -1,6 +1,7 @@
 @using aznews.Utilities
 <!doctype html>
 <html class="no-js" lang="vi">
+
 <head>
     <meta charset="utf-8">
     <meta http-equiv="x-ua-compatible" content="ie=edge">
@@ -16,10 +17,17 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <style>
         /* Chữ nút luôn hiện: .edu a { color } không được ghi đè .btn-primary / .btn-danger */
-        .edu a.btn-primary, .edu a.btn-primary:hover, .edu a.btn-primary:focus,
-        .edu a.btn-danger, .edu a.btn-danger:hover, .edu a.btn-danger:focus { color: #fff !important; }
+        .edu a.btn-primary,
+        .edu a.btn-primary:hover,
+        .edu a.btn-primary:focus,
+        .edu a.btn-danger,
+        .edu a.btn-danger:hover,
+        .edu a.btn-danger:focus {
+            color: #fff !important;
+        }
     </style>
 </head>
+
 <body class="edu">
     <div class="d-flex">
         <aside class="edu-side d-none d-lg-flex flex-column">
@@ -29,45 +37,47 @@
             @await Component.InvokeAsync("StudentMenu")
 
             <div class="mt-auto">
-                <div class="help mb-3"><i class="fas fa-headset"></i><b class="d-block my-1">Luôn sẵn sàng hỗ trợ</b><span class="text-muted">Trung tâm trợ giúp dành cho bạn.</span><br><a href="#">Liên hệ hỗ trợ ↗</a></div>
-                <a href="/Student/Home/Logout" class="nav-link text-muted"><i class="fas fa-sign-out-alt fa-fw"></i> Đăng xuất</a>
-            </div>
-        </aside>
-        <div class="flex-grow-1" style="min-width:0">
-            <div class="edu-top d-flex align-items-center">
-                <b class="mr-3">Không gian học tập</b>
-                <input class="form-control flex-grow-1" placeholder="Tìm kiếm môn học, thông báo...">
-                <div class="ml-auto d-flex align-items-center pl-3">
-                    <i class="far fa-bell mr-3"></i>
-                    <span class="av mr-2">
-                        @{
-                            string sName = Functions.StudentUserName;
-                            string initials = "HS";
-                            if (!string.IsNullOrEmpty(sName))
-                            {
-                                var parts = sName.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                                if (parts.Length >= 2)
+                <a href="/Student/Home/Logout" class="nav-link text-muted"><i class="fas fa-sign-out-alt fa-fw"></i>
+                    Đăng xuất</a>
+                </div>
+            </aside>
+            <div class="flex-grow-1" style="min-width:0">
+                <div class="edu-top d-flex align-items-center">
+                    <b class="mr-3">Không gian học tập</b>
+                    <input class="form-control flex-grow-1" placeholder="Tìm kiếm môn học, thông báo...">
+                    <div class="ml-auto d-flex align-items-center pl-3">
+                        <i class="far fa-bell mr-3"></i>
+                        <span class="av mr-2">
+                            @{
+                                string sName = Functions.StudentUserName;
+                                string initials = "HS";
+                                if (!string.IsNullOrEmpty(sName))
                                 {
-                                    initials = $"{parts[parts.Length - 2][0]}{parts[parts.Length - 1][0]}".ToUpper();
-                                }
-                                else if (parts.Length == 1)
-                                {
-                                    initials = parts[0].Substring(0, Math.Min(2, parts[0].Length)).ToUpper();
+                                    var parts = sName.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                                    if (parts.Length >= 2)
+                                    {
+                                        initials = $"{parts[parts.Length - 2][0]}{parts[parts.Length - 1][0]}".ToUpper();
+                                    }
+                                    else if (parts.Length == 1)
+                                    {
+                                        initials = parts[0].Substring(0, Math.Min(2, parts[0].Length)).ToUpper();
+                                    }
                                 }
                             }
-                        }
-                        @initials
-                    </span>
-                    <span>@(string.IsNullOrEmpty(Functions.StudentUserName) ? "Học sinh" : Functions.StudentUserName)</span>
+                            @initials
+                        </span>
+                        <span>@(string.IsNullOrEmpty(Functions.StudentUserName) ? "Học sinh" :
+                                                    Functions.StudentUserName)</span>
+                        </div>
+                    </div>
+                    @RenderBody()
                 </div>
             </div>
-            @RenderBody()
-        </div>
-    </div>
-    <!-- JS here -->
-    <script src="~/assets/js/vendor/jquery-1.12.4.min.js"></script>
-    <script src="~/assets/js/popper.min.js"></script>
-    <script src="~/assets/js/bootstrap.min.js"></script>
-    <script src="~/assets/js/edulink.js"></script>
-</body>
-</html>
+            <!-- JS here -->
+            <script src="~/assets/js/vendor/jquery-1.12.4.min.js"></script>
+            <script src="~/assets/js/popper.min.js"></script>
+            <script src="~/assets/js/bootstrap.min.js"></script>
+            <script src="~/assets/js/edulink.js"></script>
+        </body>
+
+    </html>

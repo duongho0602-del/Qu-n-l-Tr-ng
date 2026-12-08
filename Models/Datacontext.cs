@@ -26,5 +26,8 @@ namespace aznews.Models
         public DbSet<tblSemester> Semesters { get; set; }
         public DbSet<NotificationModel> Notifications { get; set; }
         public DbSet<tblTeacher> Teachers { get; set; }
+        public DbSet<TeacherRegistration> TeacherRegistrations { get; set; }
+        public DbSet<StudentRegistration> StudentRegistrations { get; set; }
+
     }
 }

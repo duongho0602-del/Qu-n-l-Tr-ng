@@ -1,0 +1,311 @@
+@using System.Globalization
+@model aznews.Models.ThongKeViewModel
+
+@{
+    ViewData["Title"] = "Thống kê theo năm học và học kỳ";
+
+    var vi = new CultureInfo("vi-VN");
+    string Score(decimal? v) => v.HasValue ? v.Value.ToString("0.00", vi) : "–";
+    int Pct(int v, int max) => max <= 0 ? 0 : (int)Math.Round(v * 100.0 / max);
+
+    int maxClassif = Model.Classifications.Select(x => x.Count).DefaultIfEmpty(0).Max();
+    int maxBand = Model.ScoreBands.Select(x => x.Count).DefaultIfEmpty(0).Max();
+}
+
+<style>
+    .tk-bar {
+        background: #e9ecef;
+        border-radius: 4px;
+        height: 14px;
+        overflow: hidden;
+        min-width: 120px;
+    }
+
+    .tk-bar>span {
+        display: block;
+        height: 100%;
+        background: #4154f1;
+    }
+
+    .tk-bar.score>span {
+        background: #2eca6a;
+    }
+
+    .tk-card h3 {
+        margin: 0;
+        font-size: 1.8rem;
+    }
+
+    .tk-card small {
+        color: #6c757d;
+    }
+</style>
+
+<div class="pagetitle">
+    <h1>Thống kê theo năm học và học kỳ</h1>
+</div>
+
+<section class="section">
+
+    <!-- ===== Bộ lọc ===== -->
+    <div class="card">
+        <div class="card-body pt-3">
+            <form method="get" action="/Admin/ThongKe" class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label mb-1">Năm học</label>
+                    <select name="namHoc" class="form-select" onchange="this.form.hocKy.value=''; this.form.submit()">
+                        @foreach (var y in Model.SchoolYears)
+                        {
+                            <option value="@y" selected="@(y == Model.SchoolYear)">@y</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label mb-1">Học kỳ</label>
+                    <select name="hocKy" class="form-select" onchange="this.form.submit()">
+                        <option value="" selected="@(Model.SemesterID == 0)">Cả năm học</option>
+                        @foreach (var s in Model.YearSemesters)
+                        {
+                            <option value="@s.SemesterID" selected="@(s.SemesterID == Model.SemesterID)">
+                                @s.SemesterName
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-6 text-muted">
+                    <strong>@Model.SemesterName</strong>, năm học <strong>@Model.SchoolYear</strong>
+                    @if (!string.IsNullOrEmpty(Model.PeriodText))
+                    {
+                        <span>(@Model.PeriodText)</span>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.SchoolYears.Count == 0)
+    {
+        <div class="alert alert-warning">Chưa có học kỳ nào trong bảng tblSemester.</div>
+    }
+    else if (Model.StudentsWithScore == 0)
+    {
+        <div class="alert alert-info">Chưa có điểm nào trong khoảng thời gian này.</div>
+    }
+
+    <!-- ===== Thẻ số liệu ===== -->
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card tk-card">
+                <div class="card-body pt-3">
+                    <small>Học sinh có điểm</small>
+                    <h3>@Model.StudentsWithScore.ToString("N0", vi)</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card tk-card">
+                <div class="card-body pt-3">
+                    <small>Điểm trung bình chung</small>
+                    <h3>@Score(Model.AvgScore)</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card tk-card">
+                <div class="card-body pt-3">
+                    <small>Số đầu điểm đã nhập</small>
+                    <h3>@Model.ScoreEntries.ToString("N0", vi)</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card tk-card">
+                <div class="card-body pt-3">
+                    <small>Số lớp của năm học</small>
+                    <h3>@Model.ClassCount</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- ===== Xếp loại học lực ===== -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-body pt-3">
+                    <h5 class="card-title">Xếp loại học lực</h5>
+                    @if (Model.SemesterID == 0)
+                    {
+                        <p class="text-muted small">Đang xem cả năm học: số liệu đếm theo lượt (học sinh × học kỳ).</p>
+                    }
+                    <table class="table table-borderless align-middle">
+                        <tbody>
+                            @foreach (var x in Model.Classifications)
+                            {
+                                <tr>
+                                    <td style="width:35%">@x.Label</td>
+                                    <td>
+                                        <div class="tk-bar"><span style="width:@(Pct(x.Count, maxClassif))%"></span></div>
+                                    </td>
+                                    <td class="text-end fw-bold" style="width:60px">@x.Count</td>
+                                </tr>
+                            }
+                            @if (!Model.Classifications.Any())
+                            {
+                                <tr>
+                                    <td class="text-muted">Chưa có dữ liệu.</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== Phân bố điểm trung bình ===== -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-body pt-3">
+                    <h5 class="card-title">Phân bố điểm trung bình (thang 10)</h5>
+                    <table class="table table-borderless align-middle">
+                        <tbody>
+                            @foreach (var x in Model.ScoreBands)
+                            {
+                                <tr>
+                                    <td style="width:35%">@x.Label</td>
+                                    <td>
+                                        <div class="tk-bar score"><span style="width:@(Pct(x.Count, maxBand))%"></span>
+                                        </div>
+                                    </td>
+                                    <td class="text-end fw-bold" style="width:60px">@x.Count</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Điểm trung bình theo môn ===== -->
+    <div class="card">
+        <div class="card-body pt-3">
+            <h5 class="card-title">Điểm trung bình theo môn <span>| @Model.SemesterName @Model.SchoolYear</span></h5>
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Môn</th>
+                        <th style="width:35%">Điểm trung bình</th>
+                        <th class="text-end">Số học sinh</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model.Subjects)
+                    {
+                        <tr>
+                            <td>@s.SubjectName</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="tk-bar score flex-grow-1">
+                                        <span style="width:@((int)Math.Round((double)(s.AvgScore ?? 0) * 10))%"></span>
+                                    </div>
+                                    <strong>@Score(s.AvgScore)</strong>
+                                </div>
+                            </td>
+                            <td class="text-end">@s.StudentCount</td>
+                        </tr>
+                    }
+                    @if (!Model.Subjects.Any())
+                    {
+                        <tr>
+                            <td colspan="3" class="text-center text-muted">Chưa có điểm môn nào.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ===== So sánh các học kỳ trong năm học ===== -->
+    <div class="card">
+        <div class="card-body pt-3">
+            <h5 class="card-title">So sánh các học kỳ <span>| năm học @Model.SchoolYear</span></h5>
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Học kỳ</th>
+                        <th>Thời gian</th>
+                        <th class="text-end">Học sinh có điểm</th>
+                        <th class="text-end">Điểm trung bình</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var x in Model.SemesterCompare)
+                    {
+                        <tr class="@(x.Semester.SemesterID == Model.SemesterID ? "table-primary" : "")">
+                            <td>
+                                @x.Semester.SemesterName
+                                @if (x.Semester.IsCurrent)
+                                {
+                                    <span class="badge bg-success">Hiện tại</span>
+                                }
+                            </td>
+                            <td>
+                                @(x.Semester.StartDate?.ToString("dd/MM/yyyy")) –
+                                @(x.Semester.EndDate?.ToString("dd/MM/yyyy"))
+                            </td>
+                            <td class="text-end">@x.Students</td>
+                            <td class="text-end">@Score(x.AvgScore)</td>
+                            <td class="text-end">
+                                <a href="/Admin/ThongKe?namHoc=@Model.SchoolYear&hocKy=@x.Semester.SemesterID">Xem riêng kỳ
+                                    này</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ===== Danh sách lớp của năm học ===== -->
+        <div class="card">
+            <div class="card-body pt-3">
+                <h5 class="card-title">Lớp học năm học @Model.SchoolYear</h5>
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Trường</th>
+                            <th>Khối</th>
+                            <th>Lớp</th>
+                            <th class="text-end">Sĩ số</th>
+                            <th class="text-end">Nam</th>
+                            <th class="text-end">Nữ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.Classes)
+                        {
+                            <tr>
+                                <td>@c.SchoolName</td>
+                                <td>@c.GradeName</td>
+                                <td>@c.ClassName</td>
+                                <td class="text-end">@c.StudentCount</td>
+                                <td class="text-end">@c.MaleCount</td>
+                                <td class="text-end">@c.FemaleCount</td>
+                            </tr>
+                        }
+                        @if (!Model.Classes.Any())
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center text-muted">Không có lớp nào trong năm học này.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </section>

@@ -1,0 +1,43 @@
+@{
+    Layout = "";
+    string userName = ViewBag.UserName as string ?? "";
+    string fullName = ViewBag.FullName as string ?? "";
+}
+
+<!DOCTYPE html>
+<html class="no-js" lang="vi">
+
+<head>
+    <meta charset="utf-8">
+    <title>Đã gửi đăng ký - EduLink</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/assets/css/bootstrap.min.css">
+    <link rel="stylesheet" href="~/assets/css/fontawesome-all.min.css">
+    <link rel="stylesheet" href="~/assets/css/edulink.css">
+</head>
+
+<body class="edu bg-light m-0 p-0" style="height: 100vh; display: flex; align-items: center; justify-content: center;">
+    <div class="container" style="max-width: 520px;">
+        <div class="card shadow-lg border-0 rounded-4 p-4 bg-white text-center">
+            <div class="mb-3"><i class="fas fa-paper-plane fa-3x text-primary"></i></div>
+            <h4 class="font-weight-bold">Đã gửi yêu cầu đăng ký</h4>
+            @if (!string.IsNullOrEmpty(userName))
+            {
+                <p class="mb-2">Cảm ơn <b>@fullName</b>. Tài khoản <b>@userName</b> đã được tạo và đang <b>chờ quản trị viên duyệt</b>.</p>
+            }
+            else
+            {
+                <p class="mb-2">Yêu cầu đăng ký của bạn đang <b>chờ quản trị viên duyệt</b>.</p>
+            }
+            <p class="text-muted small">
+                Quản trị viên đã nhận được thông báo và sẽ kiểm tra hồ sơ của bạn.
+                Khi được duyệt, bạn có thể đăng nhập bằng tài khoản vừa đăng ký.
+                Nếu đăng nhập khi chưa được duyệt, hệ thống sẽ báo trạng thái hiện tại của hồ sơ.
+            </p>
+            <a href="/Login" class="btn btn-primary btn-block py-2 font-weight-bold">Về trang đăng nhập</a>
+        </div>
+    </div>
+</body>
+
+</html>

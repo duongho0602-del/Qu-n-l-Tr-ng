@@ -1,0 +1,82 @@
+@model aznews.Models.ApprovalIndexViewModel
+@using aznews.Models
+@{
+    ViewData["Title"] = "Duyệt tài khoản giáo viên";
+    var ok = TempData["ApvMsg"] as string;
+    var err = TempData["ApvErr"] as string;
+}
+<main class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap">
+        <div>
+            <h1 class="mb-1">Duyệt tài khoản giáo viên</h1>
+            <p class="text-muted mb-0">Kiểm tra thông tin cá nhân và hồ sơ liên kết của giáo viên mới đăng ký. Chỉ tài khoản được duyệt mới đăng nhập được.</p>
+        </div>
+        <div><a class="btn btn-light" href="/Admin/Account/Index?role=teacher">Quản lý tài khoản</a></div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(ok)) { <div class="alert alert-success">@ok</div> }
+    @if (!string.IsNullOrEmpty(err)) { <div class="alert alert-danger">@err</div> }
+
+    <div class="row">
+        <div class="col-6 col-xl-3 mb-3">
+            <div class="card h-100"><div class="card-body kpi">
+                <i class="fas fa-hourglass-half"></i><small class="text-muted">Chờ duyệt</small>
+                <b>@Model.PendingCount</b><small class="text-muted">yêu cầu cần xử lý</small>
+            </div></div>
+        </div>
+        <div class="col-6 col-xl-3 mb-3">
+            <div class="card h-100"><div class="card-body kpi">
+                <i class="fas fa-check-circle"></i><small class="text-muted">Đã duyệt</small>
+                <b>@Model.ApprovedCount</b><small class="text-muted">tài khoản đã cấp quyền</small>
+            </div></div>
+        </div>
+        <div class="col-6 col-xl-3 mb-3">
+            <div class="card h-100"><div class="card-body kpi">
+                <i class="fas fa-times-circle"></i><small class="text-muted">Từ chối</small>
+                <b>@Model.RejectedCount</b><small class="text-muted">yêu cầu bị từ chối</small>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="card"><div class="card-body">
+        <ul class="nav nav-tabs mb-3">
+            <li class="nav-item"><a class="nav-link @(Model.Status == "pending" ? "active" : "")" href="@Url.Action("Index", "TeacherApproval", new { area = "Admin", status = "pending" })">Chờ duyệt (@Model.PendingCount)</a></li>
+            <li class="nav-item"><a class="nav-link @(Model.Status == "approved" ? "active" : "")" href="@Url.Action("Index", "TeacherApproval", new { area = "Admin", status = "approved" })">Đã duyệt (@Model.ApprovedCount)</a></li>
+            <li class="nav-item"><a class="nav-link @(Model.Status == "rejected" ? "active" : "")" href="@Url.Action("Index", "TeacherApproval", new { area = "Admin", status = "rejected" })">Từ chối (@Model.RejectedCount)</a></li>
+            <li class="nav-item"><a class="nav-link @(Model.Status == "all" ? "active" : "")" href="@Url.Action("Index", "TeacherApproval", new { area = "Admin", status = "all" })">Tất cả</a></li>
+        </ul>
+
+        @if (Model.Rows.Count == 0)
+        {
+            <p class="text-muted mb-0">Không có yêu cầu nào trong mục này.</p>
+        }
+        else
+        {
+            <div style="overflow-x:auto">
+            <table class="table table-sm">
+                <tr><th>Ngày gửi<th>Tên đăng nhập<th>Họ tên<th>Chuyên môn<th>SĐT<th>Liên kết hồ sơ<th>Trạng thái<th></tr>
+                @foreach (var r in Model.Rows)
+                {
+                    <tr>
+                        <td><small>@r.SubmittedText</small></td>
+                        <td><b>@r.UserName</b><br><small class="text-muted">@r.Email</small></td>
+                        <td>@r.FullName</td>
+                        <td>@r.Specialization</td>
+                        <td>@r.Phone</td>
+                        <td>
+                            @if (r.HasLinkedProfile) { <span class="badge b-g">Mã @r.TeacherCode</span> }
+                            else { <span class="badge badge-secondary">Tạo hồ sơ mới</span> }
+                        </td>
+                        <td>
+                            @if (r.Status == RegStatus.Pending) { <span class="badge badge-warning">Chờ duyệt</span> }
+                            else if (r.Status == RegStatus.Approved) { <span class="badge b-g">Đã duyệt</span> }
+                            else { <span class="badge badge-danger">Từ chối</span> }
+                        </td>
+                        <td><a class="btn btn-primary btn-sm" href="@Url.Action("Detail", "TeacherApproval", new { area = "Admin", id = r.RegistrationID })">@(r.Status == RegStatus.Pending ? "Kiểm tra & duyệt" : "Xem")</a></td>
+                    </tr>
+                }
+            </table>
+            </div>
+        }
+    </div></div>
+</main>

@@ -1,0 +1,169 @@
+@model aznews.Models.AccountIndexViewModel
+@{
+    ViewData["Title"] = "Quản lý tài khoản";
+    var ok = TempData["AccMsg"] as string;
+    var err = TempData["AccErr"] as string;
+    bool isTeacher = Model.Role == "teacher";
+    int stt = (Model.Page - 1) * aznews.Models.AccountIndexViewModel.PageSize;
+    int pFrom = Math.Max(1, Model.Page - 3);
+    int pTo = Math.Min(Model.TotalPages, Model.Page + 3);
+}
+<main class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap">
+        <div>
+            <h1 class="mb-1">Quản lý tài khoản</h1>
+            <p class="text-muted mb-0">Xem số tài khoản đã tạo, chỉnh sửa thông tin, khóa / mở khóa và xóa tài khoản giáo viên, học sinh.</p>
+        </div>
+        <div>
+            <a class="btn btn-primary" href="@Url.Action("Index", "TeacherApproval", new { area = "Admin" })">Duyệt tài khoản GV @(Model.TeacherPending > 0 ? " (" + Model.TeacherPending + ")" : "")</a>
+            <a class="btn btn-primary ml-2" href="@Url.Action("Index", "StudentApproval", new { area = "Admin" })">Duyệt tài khoản HS @(Model.StudentPending > 0 ? " (" + Model.StudentPending + ")" : "")</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(ok)) { <div class="alert alert-success">@ok</div> }
+    @if (!string.IsNullOrEmpty(err)) { <div class="alert alert-danger">@err</div> }
+
+    <div class="row">
+        <div class="col-6 col-xl-3 mb-3">
+            <div class="card h-100"><div class="card-body kpi">
+                <i class="fas fa-chalkboard-teacher"></i><small class="text-muted">Tài khoản giáo viên</small>
+                <b>@Model.TeacherTotal</b>
+                <small class="text-muted">@Model.TeacherActive hoạt động • @Model.TeacherLocked bị khóa</small>
+            </div></div>
+        </div>
+        <div class="col-6 col-xl-3 mb-3">
+            <div class="card h-100"><div class="card-body kpi">
+                <i class="fas fa-user-graduate"></i><small class="text-muted">Tài khoản học sinh</small>
+                <b>@Model.StudentTotal</b>
+                <small class="text-muted">@Model.StudentActive hoạt động • @Model.StudentLocked bị khóa</small>
+            </div></div>
+        </div>
+        <div class="col-6 col-xl-3 mb-3">
+            <div class="card h-100"><div class="card-body kpi">
+                <i class="fas fa-link"></i><small class="text-muted">Chưa liên kết hồ sơ</small>
+                <b>@(Model.TeacherNoProfile + Model.StudentNoProfile)</b>
+                <small class="text-muted">
+                    <a href="@Url.Action("Index", "Account", new { area = "Admin", role = "teacher", status = "noprofile" })">@Model.TeacherNoProfile giáo viên</a> •
+                    <a href="@Url.Action("Index", "Account", new { area = "Admin", role = "student", status = "noprofile" })">@Model.StudentNoProfile học sinh</a>
+                </small>
+            </div></div>
+        </div>
+        <div class="col-6 col-xl-3 mb-3">
+            <div class="card h-100"><div class="card-body kpi">
+                <i class="fas fa-users"></i><small class="text-muted">Tổng số tài khoản</small>
+                <b>@(Model.TeacherTotal + Model.StudentTotal + Model.AdminTotal)</b>
+                <small class="text-muted">gồm @Model.AdminTotal quản trị viên</small>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="card"><div class="card-body">
+        <ul class="nav nav-tabs mb-3">
+            <li class="nav-item">
+                <a class="nav-link @(isTeacher ? "active" : "")" href="@Url.Action("Index", "Account", new { area = "Admin", role = "teacher" })">Giáo viên (@Model.TeacherTotal)@if (Model.TeacherPending > 0) { <span class="badge badge-warning ml-1">@Model.TeacherPending chờ duyệt</span> }</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(!isTeacher ? "active" : "")" href="@Url.Action("Index", "Account", new { area = "Admin", role = "student" })">Học sinh (@Model.StudentTotal)@if (Model.StudentPending > 0) { <span class="badge badge-warning ml-1">@Model.StudentPending chờ duyệt</span> }</a>
+            </li>
+        </ul>
+
+        <form method="get" action="@Url.Action("Index", "Account", new { area = "Admin" })" class="form-inline mb-3">
+            <input type="hidden" name="role" value="@Model.Role" />
+            <input type="text" name="q" value="@Model.Q" class="form-control mr-2 mb-2" style="min-width:260px" placeholder="Tìm theo tên đăng nhập hoặc email..." />
+            <select name="status" class="form-control mr-2 mb-2">
+                <option value="all" selected="@(Model.Status == "all")">Tất cả trạng thái</option>
+                <option value="active" selected="@(Model.Status == "active")">Đang hoạt động</option>
+                <option value="locked" selected="@(Model.Status == "locked")">Đã khóa</option>
+                <option value="noprofile" selected="@(Model.Status == "noprofile")">Chưa liên kết hồ sơ</option>
+                @if (isTeacher)
+                {
+                    <option value="pending" selected="@(Model.Status == "pending")">Chờ duyệt</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-primary mr-2 mb-2">Lọc</button>
+            <a class="btn btn-light mb-2" href="@Url.Action("Index", "Account", new { area = "Admin", role = Model.Role })">Xóa lọc</a>
+        </form>
+
+        @if (Model.Rows.Count == 0)
+        {
+            <p class="text-muted mb-0">Không có tài khoản nào phù hợp.</p>
+        }
+        else
+        {
+            <div style="overflow-x:auto">
+            <table class="table table-sm">
+                <tr>
+                    <th>STT<th>Tên đăng nhập<th>Email<th>Hồ sơ liên kết<th>@(isTeacher ? "Số tiết TKB" : "Lớp")<th>Trạng thái<th>Chức năng
+                </tr>
+                @foreach (var r in Model.Rows)
+                {
+                    <tr>
+                        <td>@(++stt)</td>
+                        <td><b>@r.UserName</b></td>
+                        <td>@r.Email</td>
+                        <td>
+                            @if (r.HasProfile)
+                            {
+                                <span>@r.ProfileName</span><br><small class="text-muted">@r.ProfileCode</small>
+                            }
+                            else
+                            {
+                                <span class="badge badge-warning">Chưa liên kết</span>
+                            }
+                        </td>
+                        <td>@(isTeacher ? r.TimetableCount.ToString() : (string.IsNullOrEmpty(r.ClassName) ? "—" : r.ClassName))</td>
+                        <td>
+                            @if (r.RegStatus == "Pending") { <span class="badge badge-warning">Chờ duyệt</span> }
+                            else if (r.RegStatus == "Rejected") { <span class="badge badge-danger">Bị từ chối</span> }
+                            else if (r.IsActive) { <span class="badge b-g">Hoạt động</span> }
+                            else { <span class="badge badge-danger">Đã khóa</span> }
+                        </td>
+                        <td style="white-space:nowrap">
+                            <a class="btn btn-primary btn-sm" href="@Url.Action("Edit", "Account", new { area = "Admin", role = Model.Role, id = r.Id })">Sửa</a>
+                            @if (r.RegStatus == "Pending" || r.RegStatus == "Rejected")
+                            {
+                                <a class="btn btn-outline-primary btn-sm" href="@Url.Action("Detail", "TeacherApproval", new { area = "Admin", id = r.RegId })">Xem hồ sơ</a>
+                            }
+                            else
+                            {
+                            <form method="post" action="@Url.Action("ToggleActive", "Account", new { area = "Admin" })" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="role" value="@Model.Role" />
+                                <input type="hidden" name="id" value="@r.Id" />
+                                <input type="hidden" name="q" value="@Model.Q" />
+                                <input type="hidden" name="status" value="@Model.Status" />
+                                <input type="hidden" name="page" value="@Model.Page" />
+                                @if (r.IsActive) { <button type="submit" class="btn btn-warning btn-sm">Khóa</button> }
+                                else { <button type="submit" class="btn btn-success btn-sm">Mở khóa</button> }
+                            </form>
+                            }
+                            <a class="btn btn-danger btn-sm" href="@Url.Action("Delete", "Account", new { area = "Admin", role = Model.Role, id = r.Id })">Xóa</a>
+                        </td>
+                    </tr>
+                }
+            </table>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap">
+                <small class="text-muted">Hiển thị @Model.Rows.Count / @Model.TotalRows tài khoản • Trang @Model.Page / @Model.TotalPages</small>
+                @if (Model.TotalPages > 1)
+                {
+                    <ul class="pagination pagination-sm mb-0">
+                        @if (Model.Page > 1)
+                        {
+                            <li class="page-item"><a class="page-link" href="@Url.Action("Index", "Account", new { area = "Admin", role = Model.Role, q = Model.Q, status = Model.Status, page = Model.Page - 1 })">«</a></li>
+                        }
+                        @for (int p = pFrom; p <= pTo; p++)
+                        {
+                            <li class="page-item @(p == Model.Page ? "active" : "")"><a class="page-link" href="@Url.Action("Index", "Account", new { area = "Admin", role = Model.Role, q = Model.Q, status = Model.Status, page = p })">@p</a></li>
+                        }
+                        @if (Model.Page < Model.TotalPages)
+                        {
+                            <li class="page-item"><a class="page-link" href="@Url.Action("Index", "Account", new { area = "Admin", role = Model.Role, q = Model.Q, status = Model.Status, page = Model.Page + 1 })">»</a></li>
+                        }
+                    </ul>
+                }
+            </div>
+        }
+    </div></div>
+</main>

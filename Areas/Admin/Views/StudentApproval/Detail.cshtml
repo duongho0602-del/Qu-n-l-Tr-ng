@@ -1,0 +1,147 @@
+@model aznews.Models.StuApprovalDetailViewModel
+@using aznews.Models
+@{
+    ViewData["Title"] = "Kiểm tra hồ sơ học sinh";
+    var ok = TempData["ApvMsg"] as string;
+    var err = TempData["ApvErr"] as string;
+    var r = Model.Reg;
+    string dob = r.DateOfBirth.HasValue ? r.DateOfBirth.Value.ToString("dd/MM/yyyy") : "—";
+    bool blocked = !Model.AccountExists || !string.IsNullOrEmpty(Model.ConflictMessage);
+    string selClass = Model.SelectedClassId?.ToString() ?? "";
+}
+<main class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap">
+        <div>
+            <h1 class="mb-1">Kiểm tra hồ sơ học sinh</h1>
+            <p class="text-muted mb-0">
+                Gửi lúc @r.SubmittedDate.ToString("dd/MM/yyyy HH:mm") •
+                @if (r.Status == RegStatus.Pending) { <span class="badge badge-warning">Chờ duyệt</span> }
+                else if (r.Status == RegStatus.Approved) { <span class="badge b-g">Đã duyệt</span> }
+                else { <span class="badge badge-danger">Từ chối</span> }
+            </p>
+        </div>
+        <div><a class="btn btn-light" href="@Url.Action("Index", "StudentApproval", new { area = "Admin" })">← Danh sách</a></div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(ok)) { <div class="alert alert-success">@ok</div> }
+    @if (!string.IsNullOrEmpty(err)) { <div class="alert alert-danger">@err</div> }
+    @if (!Model.AccountExists) { <div class="alert alert-danger">Tài khoản của yêu cầu này đã bị xóa.</div> }
+    @if (!string.IsNullOrEmpty(Model.ConflictMessage)) { <div class="alert alert-danger">@Model.ConflictMessage</div> }
+
+    <div class="row mb-3">
+        <div class="col-lg-6 mb-3 mb-lg-0">
+            <div class="card h-100"><div class="card-body">
+                <h5 class="mb-3">Thông tin học sinh đã khai báo</h5>
+                <table class="table table-sm mb-0">
+                    <tr><td class="text-muted" style="width:38%">Tên đăng nhập</td><td><b>@Model.UserName</b></td></tr>
+                    <tr><td class="text-muted">Email</td><td>@Model.Email</td></tr>
+                    <tr><td class="text-muted">Họ và tên</td><td><b>@r.FullName</b></td></tr>
+                    <tr><td class="text-muted">Giới tính</td><td>@r.Gender</td></tr>
+                    <tr><td class="text-muted">Ngày sinh</td><td>@dob</td></tr>
+                    <tr><td class="text-muted">Lớp đã chọn</td><td><b>@(string.IsNullOrEmpty(Model.RegClassName) ? "—" : Model.RegClassName)</b></td></tr>
+                    <tr><td class="text-muted">Số điện thoại</td><td>@(string.IsNullOrEmpty(r.Phone) ? "—" : r.Phone)</td></tr>
+                    <tr><td class="text-muted">Địa chỉ</td><td>@(string.IsNullOrEmpty(r.Address) ? "—" : r.Address)</td></tr>
+                    <tr><td class="text-muted">Mã HS khai báo</td><td>@(string.IsNullOrEmpty(r.StudentCode) ? "— (chưa có hồ sơ)" : r.StudentCode)</td></tr>
+                    <tr><td class="text-muted">Ghi chú</td><td>@(string.IsNullOrEmpty(r.Note) ? "—" : r.Note)</td></tr>
+                </table>
+            </div></div>
+        </div>
+
+        <div class="col-lg-6 mb-3 mb-lg-0">
+            <div class="card h-100"><div class="card-body">
+                <h5 class="mb-3">Hồ sơ học sinh liên kết</h5>
+                @if (Model.Profile != null)
+                {
+                    <table class="table table-sm mb-2">
+                        <tr><td class="text-muted" style="width:38%">Mã học sinh</td><td><b>@Model.Profile.StudentCode</b></td></tr>
+                        <tr><td class="text-muted">Họ và tên</td><td>@Model.Profile.FullName
+                            @if (Model.NameMatches == true) { <span class="badge b-g ml-1">Khớp với khai báo</span> }
+                            else if (Model.NameMatches == false) { <span class="badge badge-danger ml-1">Không khớp với khai báo</span> }</td></tr>
+                        <tr><td class="text-muted">Giới tính</td><td>@Model.Profile.Gender</td></tr>
+                        <tr><td class="text-muted">Ngày sinh</td><td>@(Model.Profile.DateOfBirth.HasValue ? Model.Profile.DateOfBirth.Value.ToString("dd/MM/yyyy") : "—")</td></tr>
+                        <tr><td class="text-muted">Lớp trong hồ sơ</td><td>@(string.IsNullOrEmpty(Model.ProfileClassName) ? "—" : Model.ProfileClassName)
+                            @if (!string.IsNullOrEmpty(Model.ProfileClassName) && Model.ProfileClassName != Model.RegClassName)
+                            { <span class="badge badge-warning ml-1">Khác lớp khai báo</span> }</td></tr>
+                        <tr><td class="text-muted">Số điện thoại</td><td>@Model.Profile.Phone</td></tr>
+                    </table>
+                    @if (r.Status != RegStatus.Approved)
+                    {
+                        <small class="text-muted">Khi duyệt, tài khoản sẽ được gắn với hồ sơ này.</small>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted">Học sinh chưa liên kết hồ sơ có sẵn.</p>
+                    @if (r.Status != RegStatus.Approved)
+                    {
+                        <small class="text-muted">Khi duyệt, hệ thống sẽ <b>tạo hồ sơ học sinh mới</b> từ thông tin đã khai báo.</small>
+                    }
+                }
+            </div></div>
+        </div>
+    </div>
+
+    @if (r.Status == RegStatus.Rejected)
+    {
+        <div class="alert alert-danger">
+            <b>Đã từ chối</b> bởi @r.ReviewedBy lúc @(r.ReviewedDate?.ToString("dd/MM/yyyy HH:mm")).<br />
+            Lý do: @r.RejectReason
+        </div>
+    }
+    @if (r.Status == RegStatus.Approved)
+    {
+        <div class="alert alert-success"><b>Đã duyệt</b> bởi @r.ReviewedBy lúc @(r.ReviewedDate?.ToString("dd/MM/yyyy HH:mm")). Học sinh đã được cấp quyền sử dụng.</div>
+    }
+
+    @if (r.Status != RegStatus.Approved)
+    {
+        <div class="row">
+            <div class="col-lg-6 mb-3 mb-lg-0">
+                <div class="card h-100"><div class="card-body">
+                    <h5>@(r.Status == RegStatus.Rejected ? "Duyệt lại" : "Duyệt và cấp quyền")</h5>
+                    <p class="text-muted small">Tài khoản sẽ được kích hoạt và học sinh đăng nhập được ngay.</p>
+                    <form method="post" asp-area="Admin" asp-controller="StudentApproval" asp-action="Approve">
+                        <input type="hidden" name="id" value="@r.RegistrationID" />
+                        @if (Model.Profile == null)
+                        {
+                            <div class="form-group">
+                                <label>Mã học sinh cho hồ sơ mới</label>
+                                <input type="text" name="studentCode" class="form-control" maxlength="20" value="@Model.SuggestedCode" />
+                                <small class="text-muted">Mã phải là duy nhất. Có thể giữ mã đề xuất.</small>
+                            </div>
+                        }
+                        <div class="form-group">
+                            <label>Lớp của học sinh</label>
+                            <select name="classId" class="form-control">
+                                <option value="">-- Chọn lớp --</option>
+                                @foreach (var c in Model.Classes)
+                                {
+                                    <option value="@c.Value" selected="@(c.Value == selClass)">@c.Text</option>
+                                }
+                            </select>
+                            <small class="text-muted">Mặc định là lớp học sinh đã chọn / lớp trong hồ sơ. Có thể đổi trước khi duyệt.</small>
+                        </div>
+                        <button type="submit" class="btn btn-success" disabled="@blocked">Duyệt tài khoản</button>
+                    </form>
+                </div></div>
+            </div>
+            @if (r.Status == RegStatus.Pending)
+            {
+                <div class="col-lg-6 mb-3 mb-lg-0">
+                    <div class="card h-100"><div class="card-body">
+                        <h5>Từ chối</h5>
+                        <p class="text-muted small">Tài khoản vẫn bị khóa. Lý do sẽ hiện cho học sinh khi họ đăng nhập.</p>
+                        <form method="post" asp-area="Admin" asp-controller="StudentApproval" asp-action="Reject">
+                            <input type="hidden" name="id" value="@r.RegistrationID" />
+                            <div class="form-group">
+                                <label>Lý do từ chối</label>
+                                <textarea name="reason" class="form-control" rows="3" maxlength="500" placeholder="Ví dụ: Họ tên không khớp hồ sơ, vui lòng kiểm tra lại mã học sinh..."></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-danger">Từ chối</button>
+                        </form>
+                    </div></div>
+                </div>
+            }
+        </div>
+    }
+</main>

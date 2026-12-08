@@ -1,25 +1,29 @@
 @model IEnumerable<aznews.Areas.Admin.Models.AdminMenu>
 
-<ul class="nav flex-column">
+<ul class="nav flex-column" id="sidebar-nav">
     @if (Model != null)
     {
         @foreach (var item in Model.Where(m => m.ItemLevel == 1).OrderBy(m => m.ItemOrder))
         {
             var pID = item.AdminMenuID;
             var sMenu = Model.Where(p => p.ParentLevel == pID).OrderBy(p => p.ItemOrder).ToList();
+            var idName = string.IsNullOrEmpty(item.IdName) ? "menu-" + item.AdminMenuID : item.IdName;
             <li class="nav-item">
-                @if (sMenu != null && sMenu.Count > 0)
+                @if (sMenu.Count > 0)
                 {
-                    <!-- Nếu có menu con: hiển thị dạng dropdown thu gọn/mở rộng -->
-                    <a class="nav-link collapsed" data-bs-target="#@item.IdName" data-bs-toggle="collapse" href="#">
-                        <i class="@item.Icon"></i><span>@item.ItemName</span><i class="bi bi-chevron-down ms-auto"></i>
+                    <a class="nav-link collapsed"
+                       data-toggle="collapse" data-target="#@idName"
+                       data-bs-toggle="collapse" data-bs-target="#@idName"
+                       href="#@idName" role="button" aria-expanded="false">
+                        <i class="@item.Icon"></i><span>@item.ItemName</span>
+                        <i class="bi bi-chevron-down ms-auto"></i>
                     </a>
-                    <ul id="@item.IdName" class="nav-content collapse" data-bs-parent="#sidebar-nav">
+                    <ul id="@idName" class="nav-content collapse list-unstyled pl-4 ps-4">
                         @foreach (var smn in sMenu)
                         {
                             <li>
-                                <a href="/Admin/@smn.ControllerName/@smn.ActionName">
-                                    <i class="bi bi-circle"></i><span>@smn.ItemName</span>
+                                <a class="nav-link py-1" href="/Admin/@smn.ControllerName/@smn.ActionName">
+                                    <i class="@(string.IsNullOrEmpty(smn.Icon) ? "bi bi-circle" : smn.Icon)"></i><span>@smn.ItemName</span>
                                 </a>
                             </li>
                         }
@@ -27,7 +31,6 @@
                 }
                 else
                 {
-                    <!-- Nếu KHÔNG có menu con: hiển thị thành link bấm vào chạy thẳng tới Controller/Action -->
                     <a class="nav-link collapsed" href="/Admin/@item.ControllerName/@item.ActionName">
                         <i class="@item.Icon"></i><span>@item.ItemName</span>
                     </a>

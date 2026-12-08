@@ -172,6 +172,12 @@ namespace aznews.Models
         // Tiết học hôm nay. teacherUserId / classId: lọc theo giáo viên hoặc lớp; để trống cả hai = toàn trường
         public static List<LessonRow> TodayLessons(DataContext c, int? teacherUserId, int? classId)
         {
+            try { return TodayLessonsCore(c, teacherUserId, classId); }
+            catch (Exception) { return new List<LessonRow>(); }   // bảng thời khóa biểu lệch cấu trúc -> bỏ qua khối này
+        }
+
+        private static List<LessonRow> TodayLessonsCore(DataContext c, int? teacherUserId, int? classId)
+        {
             int dow = TodayDow(DateTime.Now);
             if (dow > 7) return new List<LessonRow>();
             var q = c.Timetables.Where(t => t.IsActive == true && t.DayOfWeek == dow);
@@ -194,8 +200,37 @@ namespace aznews.Models
             }).ToList();
         }
 
+        // Các lớp giáo viên được phân công theo thời khóa biểu (lỗi/không có -> danh sách rỗng)
+        public static List<int> AssignedClassIds(DataContext c, int teacherUserId)
+        {
+            try
+            {
+                return c.Timetables.Where(t => t.IsActive == true && t.TeacherUserID == teacherUserId)
+                        .Select(t => t.ClassID).Distinct().ToList();
+            }
+            catch (Exception) { return new List<int>(); }
+        }
+
+        // ClassID lưu trên tài khoản học sinh (nếu cột không tồn tại -> null)
+        public static int? AccountClassId(DataContext c, int studentUserId)
+        {
+            try
+            {
+                return c.StudentUsers.Where(u => u.StudentUserID == studentUserId)
+                        .Select(u => u.ClassID).FirstOrDefault();
+            }
+            catch (Exception) { return null; }
+        }
+
         public static AttendanceSummary AttendanceFor(DataContext c, DateTime from, DateTime to,
             List<int>? classIds = null, int? studentId = null)
+        {
+            try { return AttendanceCore(c, from, to, classIds, studentId); }
+            catch (Exception) { return new AttendanceSummary(); }
+        }
+
+        private static AttendanceSummary AttendanceCore(DataContext c, DateTime from, DateTime to,
+            List<int>? classIds, int? studentId)
         {
             var q = c.TblAttendances.Where(a => a.AttendanceDate >= from.Date && a.AttendanceDate <= to.Date);
             if (classIds != null) q = q.Where(a => classIds.Contains(a.ClassId));
@@ -212,10 +247,16 @@ namespace aznews.Models
         }
 
         // Thông báo gửi tới nhóm tương ứng ("Teacher" / "Student" / "Admin") hoặc "All"
-        public static List<NoticeRow> Notices(DataContext c, string target, int take)
+        public static List<NoticeRow> Notices(DataContext c, string? target, int take)
+        {
+            try { return NoticesCore(c, target, take); }
+            catch (Exception) { return new List<NoticeRow>(); }
+        }
+
+        private static List<NoticeRow> NoticesCore(DataContext c, string? target, int take)
         {
             return c.Notifications
-                .Where(n => n.TargetType == null || n.TargetType == "All" || n.TargetType == target)
+                .Where(n => target == null || n.TargetType == null || n.TargetType == "All" || n.TargetType == target)
                 .OrderByDescending(n => n.CreatedDate)
                 .Take(take).ToList()
                 .Select(n => new NoticeRow

@@ -6,8 +6,8 @@
         @foreach (var item in Model.Where(m => m.ItemLevel == 1 && m.IsActive == true).OrderBy(m => m.ItemOrder))
         {
             <li class="nav-item">
-                <a class="nav-link collapsed" href="/@item.ControllerName/@item.ActionName">
-                    <i class="bi bi-circle"></i><span>@item.ItemName</span>
+                <a class="nav-link collapsed" href="/@item.ControllerName/@(string.IsNullOrEmpty(item.ActionName) ? "Index" : item.ActionName)">
+                    <i class="@(string.IsNullOrEmpty(item.Icon) ? "far fa-circle" : item.Icon) fa-fw"></i><span>@item.ItemName</span>
                 </a>
             </li>
         }

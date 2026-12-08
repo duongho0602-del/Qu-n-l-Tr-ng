@@ -29,12 +29,6 @@
             <span class="badge b-p align-self-start my-2">Quản trị viên</span>
             @await Component.InvokeAsync("AdminMenu")
             <div class="mt-auto">
-                <div class="help mb-3">
-                    <i class="fas fa-headset"></i>
-                    <b class="d-block my-1">Luôn sẵn sàng hỗ trợ</b>
-                    <span class="text-muted">Trung tâm trợ giúp dành cho bạn.</span><br>
-                    <a href="#">Liên hệ hỗ trợ ↗</a>
-                </div>
                 <!-- Nút Đăng xuất đã trỏ đúng về action Logout -->
                 <a href="/Admin/Home/Logout" class="nav-link text-muted">
                     <i class="fas fa-sign-out-alt fa-fw"></i> Đăng xuất
@@ -46,7 +40,7 @@
             <div class="edu-top d-flex align-items-center">
                 <b class="mr-3">Không gian quản trị</b>
                 <input class="form-control flex-grow-1" placeholder="Tìm kiếm học sinh, lớp học, thông báo...">
-                
+
                 <!-- Phần hiển thị tên người dùng động theo tài khoản đang đăng nhập -->
                 <div class="ml-auto d-flex align-items-center pl-3">
                     <i class="far fa-bell mr-3"></i>
@@ -64,6 +58,7 @@
     <script src="~/assets/js/popper.min.js"></script>
     <script src="~/assets/js/bootstrap.min.js"></script>
     <script src="~/assets/js/edulink.js"></script>
+    @await Html.PartialAsync("_GlobalSearch")
 </body>
 
 </html>

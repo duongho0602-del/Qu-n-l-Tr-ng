@@ -10,17 +10,16 @@
             <li class="nav-item">
                 @if (sMenu.Count > 0)
                 {
-                    @* Site dùng Bootstrap 4.1.3 => phải dùng data-toggle / data-target (không phải data-bs-*).
-                       Menu con mở sẵn ("show") để học sinh thấy ngay mục Điểm và Môn học. *@
+                    @* Site dùng Bootstrap 4.1.3 => phải dùng data-toggle / data-target (không phải data-bs-*). *@
                     <a class="nav-link" data-toggle="collapse" data-target="#@item.IdName" href="#@item.IdName" role="button" aria-expanded="true">
-                        <i class="@item.Icon"></i><span>@item.ItemName</span><i class="fas fa-chevron-down ml-auto" style="font-size:10px"></i>
+                        <i class="@(string.IsNullOrEmpty(item.Icon) ? "far fa-circle" : item.Icon) fa-fw"></i><span>@item.ItemName</span><i class="fas fa-chevron-down ml-auto" style="font-size:10px"></i>
                     </a>
                     <ul id="@item.IdName" class="nav flex-column collapse show pl-3">
                         @foreach (var smn in sMenu)
                         {
                             <li class="nav-item">
                                 <a class="nav-link" href="/Student/@smn.ControllerName/@smn.ActionName">
-                                    <i class="bi bi-circle" style="font-size:6px"></i><span>@smn.ItemName</span>
+                                    <i class="@(string.IsNullOrEmpty(smn.Icon) ? "far fa-circle" : smn.Icon) fa-fw" style="font-size:12px"></i><span>@smn.ItemName</span>
                                 </a>
                             </li>
                         }
@@ -28,8 +27,8 @@
                 }
                 else
                 {
-                    <a class="nav-link" href="/Student/@item.ControllerName/@item.ActionName">
-                        <i class="@item.Icon"></i><span>@item.ItemName</span>
+                    <a class="nav-link" href="/Student/@item.ControllerName/@(string.IsNullOrEmpty(item.ActionName) ? "Index" : item.ActionName)">
+                        <i class="@(string.IsNullOrEmpty(item.Icon) ? "far fa-circle" : item.Icon) fa-fw"></i><span>@item.ItemName</span>
                     </a>
                 }
             </li>

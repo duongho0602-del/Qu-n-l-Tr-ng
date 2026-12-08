@@ -1,0 +1,257 @@
+@*
+    Thanh tìm kiếm dùng chung cho mọi trang Admin.
+    Nhúng vào cuối _LayoutAdmin.cshtml, ngay trước thẻ đóng body, bằng lệnh Html.PartialAsync("_GlobalSearch").
+    Tự gắn vào ô nhập có placeholder bắt đầu bằng "Tìm kiếm".
+*@
+@{
+    var suggestUrl = Url.Action("Suggest", "GlobalSearch", new { area = "Admin" }) ?? "/Admin/GlobalSearch/Suggest";
+    var resultUrl = Url.Action("Index", "GlobalSearch", new { area = "Admin" }) ?? "/Admin/GlobalSearch";
+}
+
+<style>
+    .ags-panel { position: fixed; z-index: 2147483000; max-height: 70vh; overflow: auto; padding: 6px 0;
+                 border: 1px solid rgba(128, 128, 128, .4); border-radius: 8px; box-shadow: 0 10px 28px rgba(0, 0, 0, .35); font-size: 14px; line-height: 1.4; }
+    .ags-panel[hidden] { display: none; }
+    .ags-group { padding: 8px 14px 2px; font-size: 12px; font-weight: 700; opacity: .7; }
+    .ags-item { display: block; padding: 8px 14px; color: inherit; text-decoration: none; }
+    .ags-item:hover, .ags-item:focus { background: rgba(128, 128, 128, .22); outline: none; color: inherit; }
+    .ags-title { display: block; font-weight: 600; overflow-wrap: anywhere; }
+    .ags-detail { display: block; opacity: .7; font-size: 12px; overflow-wrap: anywhere; }
+    .ags-msg { padding: 12px 14px; opacity: .85; }
+    .ags-all { display: block; margin-top: 6px; padding: 10px 14px; border-top: 1px solid rgba(128, 128, 128, .3);
+               color: inherit; font-weight: 600; text-decoration: none; }
+    .ags-all:hover, .ags-all:focus { background: rgba(128, 128, 128, .22); outline: none; color: inherit; }
+</style>
+
+<script>
+(function () {
+    'use strict';
+
+    var SUGGEST_URL = '@suggestUrl';
+    var RESULT_URL = '@resultUrl';
+    var MIN_LENGTH = 2;
+    var DELAY_MS = 250;
+
+    // Bỏ dấu và hạ chữ thường để so sánh không phụ thuộc cách gõ dấu tiếng Việt
+    function fold(s) {
+        return (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase();
+    }
+
+    function findInput() {
+        var list = document.querySelectorAll('input');
+        for (var i = 0; i < list.length; i++) {
+            var el = list[i];
+            if (el.type === 'hidden' || el.type === 'checkbox' || el.type === 'radio') continue;
+            if (fold(el.getAttribute('placeholder')).indexOf('tim kiem') === 0) return el;
+        }
+        return document.querySelector('header input[type="search"]');
+    }
+
+    function init() {
+        var input = findInput();
+        if (!input) {
+            console.warn('[admin-search] Không tìm thấy ô tìm kiếm (placeholder bắt đầu bằng "Tìm kiếm").');
+            return;
+        }
+        if (input.dataset.agsReady) return;
+        input.dataset.agsReady = '1';
+        input.setAttribute('autocomplete', 'off');
+        console.info('[admin-search] Đã gắn vào ô tìm kiếm.');
+
+        var panel = document.createElement('div');
+        panel.className = 'ags-panel';
+        panel.setAttribute('aria-label', 'Gợi ý tìm kiếm');
+        panel.hidden = true;
+        document.body.appendChild(panel);
+
+        function el(tag, cls, text) {
+            var n = document.createElement(tag);
+            if (cls) n.className = cls;
+            if (text !== undefined) n.textContent = text;   // textContent: không bị chèn HTML
+            return n;
+        }
+
+        // ---- Màu sắc: lấy theo giao diện hiện tại của trang (sáng hoặc tối) ----
+        function parseRgb(c) {
+            var m = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s/]+([\d.]+))?/.exec(c || '');
+            return m ? { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] } : null;
+        }
+
+        function pickBackground() {
+            var node = input;
+            while (node) {
+                var c = parseRgb(getComputedStyle(node).backgroundColor);
+                if (c && c.a >= 0.95) return 'rgb(' + c.r + ',' + c.g + ',' + c.b + ')';
+                node = node.parentElement;
+            }
+            var t = parseRgb(getComputedStyle(input).color);
+            var light = t && (0.299 * t.r + 0.587 * t.g + 0.114 * t.b) > 140;
+            return light ? '#1b2030' : '#ffffff';
+        }
+
+        function applyTheme() {
+            panel.style.background = pickBackground();
+            panel.style.color = getComputedStyle(input).color || '#111111';
+        }
+
+        function place() {
+            var r = input.getBoundingClientRect();
+            var width = Math.min(Math.max(r.width, 360), window.innerWidth - 16);
+            var left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8));
+            panel.style.left = left + 'px';
+            panel.style.top = (r.bottom + 4) + 'px';
+            panel.style.width = width + 'px';
+        }
+
+        function show() { applyTheme(); place(); panel.hidden = false; }
+        function hide() { panel.hidden = true; }
+
+        function resultUrl(q) { return RESULT_URL + '?q=' + encodeURIComponent(q); }
+
+        function message(text) {
+            panel.innerHTML = '';
+            panel.appendChild(el('div', 'ags-msg', text));
+            show();
+        }
+
+        function render(groups, q) {
+            if (!groups.length) { message('Không tìm thấy kết quả cho “' + q + '”'); return; }
+
+            panel.innerHTML = '';
+            groups.forEach(function (g) {
+                panel.appendChild(el('div', 'ags-group', g.label));
+                g.items.forEach(function (it) {
+                    var a = el('a', 'ags-item');
+                    a.href = resultUrl(it.title);
+                    a.appendChild(el('span', 'ags-title', it.title));
+                    if (it.detail) a.appendChild(el('span', 'ags-detail', it.detail));
+                    panel.appendChild(a);
+                });
+            });
+
+            var all = el('a', 'ags-all', 'Xem tất cả kết quả');
+            all.href = resultUrl(q);
+            panel.appendChild(all);
+            show();
+        }
+
+        // ---- Gọi máy chủ ----
+        var timer = null;
+        var controller = null;
+
+        function load(q) {
+            if (controller) controller.abort();
+            controller = new AbortController();
+
+            fetch(SUGGEST_URL + '?q=' + encodeURIComponent(q), {
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json' },
+                signal: controller.signal
+            })
+                .then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
+                .then(function (groups) {
+                    if (input.value.trim() !== q) return;   // người dùng đã gõ tiếp, bỏ kết quả cũ
+                    render(groups, q);
+                })
+                .catch(function (e) {
+                    if (e.name === 'AbortError') return;
+                    console.error('[admin-search]', e);
+                    message(e.message && e.message.indexOf('HTTP') === 0
+                        ? 'Tìm kiếm gặp lỗi (' + e.message + '). Mở F12, tab Network để xem chi tiết.'
+                        : 'Máy chủ không trả về dữ liệu tìm kiếm. Hãy thử mở trực tiếp: ' + SUGGEST_URL + '?q=' + q);
+                });
+        }
+
+        function go() {
+            var q = input.value.trim();
+            if (q) window.location.href = resultUrl(q);
+        }
+
+        // ---- Sự kiện ----
+        input.addEventListener('input', function () {
+            clearTimeout(timer);
+            var q = input.value.trim();
+            if (q.length < MIN_LENGTH) { hide(); return; }
+            message('Đang tìm…');                       // phản hồi ngay để biết thanh tìm kiếm đang hoạt động
+            timer = setTimeout(function () { load(q); }, DELAY_MS);
+        });
+
+        input.addEventListener('focus', function () {
+            if (panel.childNodes.length && input.value.trim().length >= MIN_LENGTH) show();
+        });
+
+        // Bắt ở giai đoạn capture để ghi đè xử lý cũ của layout (nếu có)
+        input.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                if (input.value.trim()) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    go();
+                }
+            } else if (e.key === 'Escape') {
+                hide();
+            } else if (e.key === 'ArrowDown' && !panel.hidden) {
+                var first = panel.querySelector('a');
+                if (first) { e.preventDefault(); first.focus(); }
+            }
+        }, true);
+
+        var form = input.closest('form');
+        if (form) {
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                go();
+            }, true);
+        }
+
+        // Di chuyển trong danh sách bằng phím mũi tên
+        panel.addEventListener('keydown', function (e) {
+            var links = Array.prototype.slice.call(panel.querySelectorAll('a'));
+            var i = links.indexOf(document.activeElement);
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (i < links.length - 1) links[i + 1].focus();
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (i > 0) links[i - 1].focus(); else input.focus();
+            } else if (e.key === 'Escape') {
+                hide();
+                input.focus();
+            }
+        });
+
+        document.addEventListener('mousedown', function (e) {
+            if (e.target !== input && !panel.contains(e.target)) hide();
+        });
+        window.addEventListener('resize', function () { if (!panel.hidden) place(); });
+        window.addEventListener('scroll', function () { if (!panel.hidden) place(); }, true);
+
+        // Nhấn "/" ở bất kỳ đâu (khi không đang gõ) để nhảy vào ô tìm kiếm
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+            var t = e.target;
+            var tag = (t.tagName || '').toLowerCase();
+            if (tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable) return;
+            e.preventDefault();
+            input.focus();
+            input.select();
+        });
+
+        // Trên trang kết quả, điền sẵn từ khóa đang tìm vào ô
+        if (window.location.pathname.toLowerCase().indexOf(RESULT_URL.toLowerCase()) === 0) {
+            var current = new URLSearchParams(window.location.search).get('q');
+            if (current) input.value = current;
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+</script>

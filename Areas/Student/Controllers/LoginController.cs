@@ -44,6 +44,13 @@ namespace aznews.Areas.Student.Controllers
                 return View(user);
             }
 
+            if (check.IsActive == false)
+            {
+                Functions.Message = LockedMessage(check.StudentUserID);
+                user.Password = null;
+                return View(user);
+            }
+
             // Đăng nhập thành công
             Functions.Message = string.Empty;
             Functions.StudentUserID = check.StudentUserID;
@@ -51,6 +58,26 @@ namespace aznews.Areas.Student.Controllers
             Functions.StudentEmail = check.Email ?? string.Empty;
 
             return RedirectToAction("Index", "Home");
+        }
+
+        // Giải thích vì sao tài khoản chưa đăng nhập được: chờ duyệt / bị từ chối / bị khóa
+        private string LockedMessage(int studentUserId)
+        {
+            try
+            {
+                var reg = _context.StudentRegistrations
+                    .Where(r => r.StudentUserID == studentUserId)
+                    .OrderByDescending(r => r.SubmittedDate)
+                    .FirstOrDefault();
+                if (reg != null && reg.Status == RegStatus.Pending)
+                    return "Tài khoản đang chờ quản trị viên duyệt hồ sơ. Vui lòng quay lại sau khi được duyệt.";
+                if (reg != null && reg.Status == RegStatus.Rejected)
+                    return "Yêu cầu đăng ký bị từ chối" +
+                           (string.IsNullOrWhiteSpace(reg.RejectReason) ? "." : ": " + reg.RejectReason + ".") +
+                           " Vui lòng liên hệ quản trị viên.";
+            }
+            catch (Exception) { /* bảng đăng ký chưa có -> dùng thông báo mặc định */ }
+            return "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên!";
         }
     }
 }

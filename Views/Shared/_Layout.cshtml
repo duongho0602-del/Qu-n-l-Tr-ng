@@ -15,15 +15,15 @@
     <link rel="stylesheet" href="~/assets/css/fontawesome-all.min.css">
     <link rel="stylesheet" href="~/assets/css/edulink.css">
     <style>
-            /* Chữ nút luôn hiện: .edu a { color } không được ghi đè .btn-primary / .btn-danger */
-            .edu a.btn-primary,
-            .edu a.btn-primary:hover,
-            .edu a.btn-primary:focus,
-            .edu a.btn-danger,
-            .edu a.btn-danger:hover,
-            .edu a.btn-danger:focus {
-                color: #fff !important;
-            }
+        /* Chữ nút luôn hiện: .edu a { color } không được ghi đè .btn-primary / .btn-danger */
+        .edu a.btn-primary,
+        .edu a.btn-primary:hover,
+        .edu a.btn-primary:focus,
+        .edu a.btn-danger,
+        .edu a.btn-danger:hover,
+        .edu a.btn-danger:focus {
+            color: #fff !important;
+        }
     </style>
 </head>
 
@@ -37,51 +37,50 @@
             @await Component.InvokeAsync("MenuView")
 
             <div class="mt-auto">
-                <div class="help mb-3"><i class="fas fa-headset"></i><b class="d-block my-1">Luôn sẵn sàng hỗ
-                    trợ</b><span class="text-muted">Trung tâm trợ giúp dành cho bạn.</span><br><a href="#">Liên hệ
-                    hỗ trợ ↗</a></div>
-                    <a href="@Url.Action("Logout", "Home")" class="nav-link text-muted"><i
-                        class="fas fa-sign-out-alt fa-fw"></i> Đăng xuất</a>
-                    </div>
-                </aside>
-                <div class="flex-grow-1" style="min-width:0">
-                    <div class="edu-top d-flex align-items-center">
-                        <b class="mr-3">Không gian giảng dạy</b>
-                        <input class="form-control flex-grow-1" placeholder="Tìm kiếm học sinh, lớp học, thông báo...">
-                        <div class="ml-auto d-flex align-items-center pl-3">
-                            <i class="far fa-bell mr-3"></i>
-                            <span class="av mr-2">
-                                @{
-                                    string tName = string.IsNullOrEmpty(Functions.TeacherFullName)
-                                        ? Functions.TeacherUserName
-                                        : Functions.TeacherFullName;
-                                    string initials = "GV";
-                                    if (!string.IsNullOrEmpty(tName))
+                
+                <a href="@Url.Action("Logout", "Home")" class="nav-link text-muted"><i
+                    class="fas fa-sign-out-alt fa-fw"></i> Đăng xuất</a>
+                </div>
+            </aside>
+            <div class="flex-grow-1" style="min-width:0">
+                <div class="edu-top d-flex align-items-center">
+                    <b class="mr-3">Không gian giảng dạy</b>
+                    <input class="form-control flex-grow-1" placeholder="Tìm kiếm học sinh, lớp học, thông báo...">
+                    <div class="ml-auto d-flex align-items-center pl-3">
+                        <i class="far fa-bell mr-3"></i>
+                        <span class="av mr-2">
+                            @{
+                                string tName = string.IsNullOrEmpty(Functions.TeacherFullName)
+                                    ? Functions.TeacherUserName
+                                    : Functions.TeacherFullName;
+                                string initials = "GV";
+                                if (!string.IsNullOrEmpty(tName))
+                                {
+                                    var parts = tName.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                                    if (parts.Length >= 2)
                                     {
-                                        var parts = tName.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                                        if (parts.Length >= 2)
-                                        {
-                                            initials = $"{parts[parts.Length - 2][0]}{parts[parts.Length - 1][0]}".ToUpper();
-                                        }
-                                        else if (parts.Length == 1)
-                                        {
-                                            initials = parts[0].Substring(0, Math.Min(2, parts[0].Length)).ToUpper();
-                                        }
+                                        initials = $"{parts[parts.Length - 2][0]}{parts[parts.Length - 1][0]}".ToUpper();
+                                    }
+                                    else if (parts.Length == 1)
+                                    {
+                                        initials = parts[0].Substring(0, Math.Min(2, parts[0].Length)).ToUpper();
                                     }
                                 }
-                                @initials
-                            </span>
-                            <span>@(string.IsNullOrEmpty(tName) ? "Giáo viên" : tName)</span>
-                        </div>
+                            }
+                            @initials
+                        </span>
+                        <span>@(string.IsNullOrEmpty(tName) ? "Giáo viên" : tName)</span>
                     </div>
-                    @RenderBody()
                 </div>
+                @RenderBody()
             </div>
-            <!-- JS here -->
-            <script src="~/assets/js/vendor/jquery-1.12.4.min.js"></script>
-            <script src="~/assets/js/popper.min.js"></script>
-            <script src="~/assets/js/bootstrap.min.js"></script>
-            <script src="~/assets/js/edulink.js"></script>
-        </body>
+        </div>
+        <!-- JS here -->
+        <script src="~/assets/js/vendor/jquery-1.12.4.min.js"></script>
+        <script src="~/assets/js/popper.min.js"></script>
+        <script src="~/assets/js/bootstrap.min.js"></script>
+        <script src="~/assets/js/edulink.js"></script>
+        <script src="@Url.Content("~/js/teacher-search.js")"></script>
+    </body>
 
-    </html>
+</html>
