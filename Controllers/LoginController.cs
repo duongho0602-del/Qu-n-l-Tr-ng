@@ -53,7 +53,13 @@ namespace aznews.Controllers
             Functions.TeacherUserName = check.TeacherUserName ?? string.Empty;
             Functions.TeacherEmail = check.Email ?? string.Empty;
 
-            // THÊM: lưu thêm vào Session (đã bật trong Program.cs)
+            // THÊM: họ tên thật từ hồ sơ giáo viên (không có hồ sơ thì dùng tên đăng nhập)
+            var teacher = _context.Teachers.FirstOrDefault(t => t.TeacherUserID == check.TeacherUserID);
+            Functions.TeacherFullName = !string.IsNullOrEmpty(teacher?.FullName)
+                ? teacher!.FullName!
+                : check.TeacherUserName ?? string.Empty;
+
+            // Lưu thêm vào Session (đã bật trong Program.cs)
             HttpContext.Session.SetInt32("TeacherUserID", check.TeacherUserID);
 
             return RedirectToAction("Index", "Home");

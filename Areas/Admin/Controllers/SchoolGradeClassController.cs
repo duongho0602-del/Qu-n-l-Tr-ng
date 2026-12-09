@@ -1,5 +1,6 @@
 using aznews.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System.Linq;
 
 namespace aznews.Areas.Admin.Controllers
@@ -14,16 +15,51 @@ namespace aznews.Areas.Admin.Controllers
             _context = context;
         }
 
-        // 1. READ: Hiển thị danh sách (Index)
-        public IActionResult Index()
+        // Danh sách năm học đang có trong mục Năm học - Học kỳ
+        private List<string> YearList() =>
+            _context.Semesters
+                .Where(s => s.SchoolYear != null)
+                .Select(s => s.SchoolYear!)
+                .Distinct()
+                .OrderByDescending(x => x)
+                .ToList();
+
+        // 1. READ: Hiển thị danh sách (có lọc theo năm học, học kỳ 1/2)
+        public IActionResult Index(string? year, string? semester)
         {
-            var list = _context.SchoolGradeClasses.ToList();
-            return View(list);
+            var q = _context.SchoolGradeClasses.AsQueryable();
+
+            if (!string.IsNullOrEmpty(year))
+                q = q.Where(c => c.SchoolYear == year);
+
+            // Lọc theo học kỳ = lớp có thời khóa biểu trong học kỳ đó
+            // (nếu đã chọn năm học thì chỉ xét học kỳ của năm học đó)
+            if (!string.IsNullOrEmpty(semester))
+            {
+                var semIds = _context.Semesters
+                    .Where(s => s.SemesterName == semester
+                             && (string.IsNullOrEmpty(year) || s.SchoolYear == year))
+                    .Select(s => s.SemesterID);
+
+                var classIds = _context.Timetables
+                    .Where(t => t.SemesterID != null && semIds.Contains(t.SemesterID.Value))
+                    .Select(t => t.ClassID)
+                    .Distinct();
+
+                q = q.Where(c => classIds.Contains(c.ID));
+            }
+
+            ViewBag.Years = YearList();
+            ViewBag.Year = year;
+            ViewBag.Semester = semester;
+
+            return View(q.OrderBy(c => c.ClassName).ToList());
         }
 
         // 2. CREATE: Hiển thị Form thêm mới (GET)
         public IActionResult Create()
         {
+            ViewBag.Years = YearList();
             return View();
         }
 
@@ -31,7 +67,11 @@ namespace aznews.Areas.Admin.Controllers
         [HttpPost]
         public IActionResult Create(tblSchoolGradeClass model)
         {
-            // Kiểm tra xem dữ liệu gửi lên có hợp lệ không
+            var years = YearList();
+            if (string.IsNullOrEmpty(model.SchoolYear) || !years.Contains(model.SchoolYear))
+                ModelState.AddModelError(nameof(model.SchoolYear),
+                    "Năm học này chưa có trong mục Năm học - Học kỳ. Hãy thêm ở đó trước.");
+
             if (ModelState.IsValid)
             {
                 _context.SchoolGradeClasses.Add(model);
@@ -39,7 +79,6 @@ namespace aznews.Areas.Admin.Controllers
                 return RedirectToAction("Index");
             }
 
-            // Nếu không hợp lệ, in lỗi ra cửa sổ Output để xem vướng ở đâu
             foreach (var state in ModelState.Values)
             {
                 foreach (var error in state.Errors)
@@ -48,6 +87,7 @@ namespace aznews.Areas.Admin.Controllers
                 }
             }
 
+            ViewBag.Years = years;
             return View(model);
         }
 
@@ -61,6 +101,7 @@ namespace aznews.Areas.Admin.Controllers
             if (model == null)
                 return NotFound();
 
+            ViewBag.Years = YearList();
             return View(model);
         }
 
@@ -68,12 +109,25 @@ namespace aznews.Areas.Admin.Controllers
         [HttpPost]
         public IActionResult Edit(tblSchoolGradeClass model)
         {
+            var years = YearList();
+
+            // Cho giữ nguyên năm học cũ của lớp (dữ liệu cũ), còn đổi thì phải chọn năm học có sẵn
+            var oldYear = _context.SchoolGradeClasses.AsNoTracking()
+                .Where(c => c.ID == model.ID).Select(c => c.SchoolYear).FirstOrDefault();
+            bool unchanged = !string.IsNullOrEmpty(model.SchoolYear) && model.SchoolYear == oldYear;
+
+            if (!unchanged && (string.IsNullOrEmpty(model.SchoolYear) || !years.Contains(model.SchoolYear)))
+                ModelState.AddModelError(nameof(model.SchoolYear),
+                    "Năm học này chưa có trong mục Năm học - Học kỳ. Hãy thêm ở đó trước.");
+
             if (ModelState.IsValid)
             {
                 _context.SchoolGradeClasses.Update(model);
                 _context.SaveChanges();
                 return RedirectToAction("Index");
             }
+
+            ViewBag.Years = years;
             return View(model);
         }
 

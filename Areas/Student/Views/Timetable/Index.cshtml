@@ -35,6 +35,7 @@
     .tkb-wrap { padding: 16px 20px; }
     .tkb-title { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
     .tkb-sub { color: #6b7280; margin-bottom: 16px; font-size: 14px; }
+    .tkb-sub strong { color: #1e40af; }
     .tkb-scroll { overflow-x: auto; border-radius: 14px; box-shadow: 0 2px 12px rgba(0,0,0,.08); background: #fff; }
     .tkb { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 860px; }
     .tkb th, .tkb td { border-right: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; text-align: center; }
@@ -68,7 +69,10 @@
 
 <div class="tkb-wrap">
     <div class="tkb-title">Thời khóa biểu lớp</div>
-    <div class="tkb-sub">Buổi sáng: tiết 1 - 5 &nbsp;|&nbsp; Buổi chiều: tiết 6 - 10</div>
+    <div class="tkb-sub">
+        <strong>@ViewBag.SemesterText</strong> &nbsp;|&nbsp;
+        Buổi sáng: tiết 1 - 5 &nbsp;|&nbsp; Buổi chiều: tiết 6 - 10
+    </div>
 
     <div class="tkb-scroll">
         <table class="tkb">

@@ -53,7 +53,8 @@ namespace aznews.Areas.Admin.Controllers
             vm.Recent = DashboardHelper.Recent(_context, 6);
 
             // Tiết học, chuyên cần hôm nay và thông báo gần đây (toàn trường)
-            vm.Lessons = DashboardHelper.TodayLessons(_context, null, null);
+            // SỬA: truyền học kỳ hiện tại để không lẫn tiết của học kỳ khác
+            vm.Lessons = DashboardHelper.TodayLessons(_context, null, null, vm.SemesterId);
             vm.Attendance = DashboardHelper.AttendanceFor(_context, DateTime.Today, DateTime.Today);
             vm.Notices = _context.Notifications
                 .OrderByDescending(n => n.CreatedDate).Take(4).ToList()

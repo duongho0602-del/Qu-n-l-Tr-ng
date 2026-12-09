@@ -1,13 +1,12 @@
 using aznews.Areas.Admin.Models;
 using aznews.Models;
-using aznews.Services;
 using aznews.Utilities;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using aznews.Services;
 using System.Text.Json;
-
 namespace aznews.Areas.Admin.Controllers
 {
     [Area("Admin")]
@@ -20,25 +19,30 @@ namespace aznews.Areas.Admin.Controllers
             _context = context;
         }
 
-        // Kiểm tra đăng nhập Admin cho tất cả action
         public override void OnActionExecuting(ActionExecutingContext context)
         {
             if (!Functions.IsLogin())
             {
                 context.Result = RedirectToAction("Index", "Login");
-                return;
             }
             base.OnActionExecuting(context);
         }
 
-        // Đổ dữ liệu cho các dropdown
+        // Học kỳ đang chọn ở thanh trên (Session), mặc định là học kỳ hiện hành
+        private int? CurrentSemId()
+        {
+            return HttpContext.Session.GetInt32("SemesterID")
+                   ?? DashboardHelper.CurrentSemester(_context)?.SemesterID
+                   ?? _context.Semesters.OrderByDescending(s => s.SemesterID).Select(s => (int?)s.SemesterID).FirstOrDefault();
+        }
+
         private void LoadDropdowns(tblTimetable? model = null)
         {
-            var classes = _context.SchoolGradeClasses.AsNoTracking().ToList();
-            ViewBag.Classes = new SelectList(classes, "ID", "ClassName", model?.ClassID);
+            ViewBag.Classes = new SelectList(
+                _context.SchoolGradeClasses.ToList(), "ID", "ClassName", model?.ClassID);
 
-            var teacherUsers = _context.TeacherUsers.AsNoTracking().ToList();
-            ViewBag.Teachers = new SelectList(teacherUsers, "TeacherUserID", "TeacherUserName", model?.TeacherUserID);
+            ViewBag.Teachers = new SelectList(
+                _context.TeacherUsers.ToList(), "TeacherUserID", "TeacherUserName", model?.TeacherUserID);
 
             ViewBag.Days = new SelectList(
                 new[] {
@@ -51,26 +55,22 @@ namespace aznews.Areas.Admin.Controllers
                 Enumerable.Range(1, 10).Select(i => new { Value = i, Text = "Tiết " + i }),
                 "Value", "Text", model?.Period);
 
-            // Dữ liệu cho form thêm tay (JS dùng để khóa tiết bận và lọc giáo viên theo môn)
-            var clsNames = classes.ToDictionary(c => c.ID, c => c.ClassName ?? "");
-            var slots = _context.Timetables.AsNoTracking()
-                .Where(t => t.IsActive != false)
+            // Dữ liệu cho form thêm tay (chỉ tính các tiết của học kỳ đang chọn)
+            int? semId = model?.SemesterID ?? CurrentSemId();
+            var clsNames = _context.SchoolGradeClasses.ToDictionary(c => c.ID, c => c.ClassName ?? "");
+            var slots = _context.Timetables
+                .Where(t => t.IsActive != false && (semId == null || t.SemesterID == semId)).ToList()
                 .Select(t => new
                 {
-                    c = t.ClassID,
-                    t = t.TeacherUserID,
-                    d = t.DayOfWeek,
-                    p = t.Period,
-                    s = t.SubjectName,
-                    cn = clsNames.GetValueOrDefault(t.ClassID, "")
+                    c = t.ClassID, t = t.TeacherUserID, d = t.DayOfWeek, p = t.Period,
+                    s = t.SubjectName, cn = clsNames.GetValueOrDefault(t.ClassID, "")
                 }).ToList();
 
-            var profiles = _context.Teachers.AsNoTracking()
+            var profiles = _context.Teachers.ToList()
                 .Where(t => t.TeacherUserID != null)
                 .GroupBy(t => t.TeacherUserID!.Value)
                 .ToDictionary(g => g.Key, g => g.First());
-
-            var teacherList = teacherUsers.Select(u => new
+            var teacherList = _context.TeacherUsers.ToList().Select(u => new
             {
                 id = u.TeacherUserID,
                 name = profiles.TryGetValue(u.TeacherUserID, out var pr) && !string.IsNullOrEmpty(pr.FullName)
@@ -78,60 +78,54 @@ namespace aznews.Areas.Admin.Controllers
                 spec = profiles.TryGetValue(u.TeacherUserID, out var pr2) ? pr2.Specialization ?? "" : ""
             }).ToList();
 
-            var subjectList = _context.Subjects.AsNoTracking()
-                .Where(s => s.IsActive)
-                .OrderBy(s => s.SubjectName)
-                .Select(s => s.SubjectName)
-                .ToList();
+            var subjectList = _context.Subjects.Where(s => s.IsActive)
+                .OrderBy(s => s.SubjectName).Select(s => s.SubjectName).ToList();
 
             ViewBag.TTData = JsonSerializer.Serialize(new { slots, teachers = teacherList, subjects = subjectList });
         }
 
-        // READ: danh sách, có lọc theo lớp
+        // READ: danh sách, lọc theo lớp và học kỳ đang chọn
         public IActionResult Index(int? classId)
         {
-            var query = _context.Timetables.AsNoTracking().AsQueryable();
+            int? semId = CurrentSemId();
+            var query = _context.Timetables.AsQueryable();
+            if (semId != null) query = query.Where(t => t.SemesterID == semId);
             if (classId != null && classId > 0)
                 query = query.Where(t => t.ClassID == classId);
 
             var list = query.OrderBy(t => t.ClassID).ThenBy(t => t.DayOfWeek).ThenBy(t => t.Period).ToList();
 
-            var classes = _context.SchoolGradeClasses.AsNoTracking().ToList();
-            ViewBag.Classes = new SelectList(classes, "ID", "ClassName", classId);
-            ViewBag.ClassDict = classes.ToDictionary(c => c.ID, c => c.ClassName ?? "");
-            ViewBag.TeacherDict = _context.TeacherUsers.AsNoTracking()
-                .ToDictionary(t => t.TeacherUserID, t => t.TeacherUserName ?? "");
+            ViewBag.Classes = new SelectList(_context.SchoolGradeClasses.ToList(), "ID", "ClassName", classId);
+            ViewBag.ClassDict = _context.SchoolGradeClasses.ToDictionary(c => c.ID, c => c.ClassName ?? "");
+            ViewBag.TeacherDict = _context.TeacherUsers.ToDictionary(t => t.TeacherUserID, t => t.TeacherUserName ?? "");
             return View(list);
         }
 
-        // XEM TRƯỚC: theo lớp, hoặc theo giáo viên (gõ tên / mã)
+        // XEM TRƯỚC: theo lớp hoặc theo giáo viên, trong học kỳ đang chọn
         public IActionResult Preview(int? classId, string? teacher)
         {
-            var classes = _context.SchoolGradeClasses.AsNoTracking()
+            int? semId = CurrentSemId();
+            var classes = _context.SchoolGradeClasses
                 .Where(c => c.IsActive)
                 .OrderBy(c => c.GradeName).ThenBy(c => c.ClassName)
                 .ToList();
             var clsNames = classes.ToDictionary(c => c.ID, c => c.ClassName ?? "");
 
-            // Tên thật của giáo viên (nếu chưa có hồ sơ thì dùng tên đăng nhập)
-            var profiles = _context.Teachers.AsNoTracking()
+            var profiles = _context.Teachers.ToList()
                 .Where(t => t.TeacherUserID != null)
                 .GroupBy(t => t.TeacherUserID!.Value)
                 .ToDictionary(g => g.Key, g => g.First());
-            var userNames = _context.TeacherUsers.AsNoTracking()
-                .ToDictionary(u => u.TeacherUserID, u => u.TeacherUserName ?? "");
+            var userNames = _context.TeacherUsers.ToDictionary(u => u.TeacherUserID, u => u.TeacherUserName ?? "");
             ViewBag.TeacherNames = userNames.ToDictionary(
                 kv => kv.Key,
                 kv => profiles.TryGetValue(kv.Key, out var p) && !string.IsNullOrEmpty(p.FullName) ? p.FullName! : kv.Value);
 
-            // Gợi ý cho ô nhập: "GV004 - Trần Mai Hoa"
             ViewBag.TeacherOptions = profiles.Values
                 .OrderBy(t => t.TeacherCode)
                 .Select(t => $"{t.TeacherCode} - {t.FullName}").ToList();
             ViewBag.TeacherQuery = teacher ?? "";
             ViewBag.ClassNames = clsNames;
 
-            // ----- Chế độ theo giáo viên -----
             if (!string.IsNullOrWhiteSpace(teacher))
             {
                 var key = teacher.Trim();
@@ -154,22 +148,21 @@ namespace aznews.Areas.Admin.Controllers
                 }
 
                 ViewBag.Title = $"{found.FullName} ({found.TeacherCode})";
-                var tl = _context.Timetables.AsNoTracking()
-                    .Where(t => t.TeacherUserID == found.TeacherUserID && t.IsActive == true)
-                    .OrderBy(t => t.DayOfWeek).ThenBy(t => t.Period)
+                var tl = _context.Timetables
+                    .Where(t => t.TeacherUserID == found.TeacherUserID && t.IsActive == true
+                             && (semId == null || t.SemesterID == semId))
                     .ToList();
                 return View(tl);
             }
 
-            // ----- Chế độ theo lớp -----
             classId ??= classes.FirstOrDefault()?.ID;
             ViewBag.Mode = "class";
             ViewBag.Classes = new SelectList(classes, "ID", "ClassName", classId);
             ViewBag.Title = "lớp " + (classes.FirstOrDefault(c => c.ID == classId)?.ClassName ?? "");
 
-            var list = _context.Timetables.AsNoTracking()
-                .Where(t => t.ClassID == classId && t.IsActive == true)
-                .OrderBy(t => t.DayOfWeek).ThenBy(t => t.Period)
+            var list = _context.Timetables
+                .Where(t => t.ClassID == classId && t.IsActive == true
+                         && (semId == null || t.SemesterID == semId))
                 .ToList();
             return View(list);
         }
@@ -178,25 +171,68 @@ namespace aznews.Areas.Admin.Controllers
         [HttpGet]
         public IActionResult AutoGenerate()
         {
-            var years = _context.SchoolGradeClasses.AsNoTracking()
-                .Where(c => c.SchoolYear != null).Select(c => c.SchoolYear!)
-                .Distinct().OrderByDescending(y => y).ToList();
-            ViewBag.Years = new SelectList(years);
-
-            // Danh sách học kỳ: nếu DbSet của bạn tên khác "Semesters" thì sửa dòng dưới
-            var semesters = _context.Semesters.AsNoTracking()
-                .ToList()
-                .Select(s => new { s.SemesterID, Text = DashboardHelper.SemesterLabel(s) })
+            var dbYears = _context.SchoolGradeClasses
+                .Where(c => !string.IsNullOrEmpty(c.SchoolYear))
+                .Select(c => c.SchoolYear!)
+                .Distinct()
                 .ToList();
-            ViewBag.Semesters = new SelectList(semesters, "SemesterID", "Text");
+
+            var defaultYears = new List<string> { "2026-2027", "2025-2026" };
+            var years = dbYears.Concat(defaultYears)
+                .Where(y => !string.IsNullOrWhiteSpace(y))
+                .Distinct()
+                .OrderByDescending(y => y)
+                .ToList();
+
+            var curSemId = CurrentSemId();
+            var allSems = _context.Semesters.ToList();
+            var curSem = allSems.FirstOrDefault(s => s.SemesterID == curSemId) ?? allSems.FirstOrDefault();
+
+            var curYear = curSem?.SchoolYear
+                          ?? dbYears.FirstOrDefault()
+                          ?? years.FirstOrDefault();
+
+            ViewBag.Years = new SelectList(years, curYear);
+
+            var yearSems = string.IsNullOrEmpty(curYear)
+                ? allSems
+                : allSems.Where(s => s.SchoolYear == curYear).ToList();
+
+            var hk1 = yearSems.FirstOrDefault(s => (s.SemesterName ?? "").Contains("1"))
+                      ?? allSems.FirstOrDefault(s => (s.SemesterName ?? "").Contains("1"))
+                      ?? allSems.FirstOrDefault();
+
+            var hk2 = yearSems.FirstOrDefault(s => (s.SemesterName ?? "").Contains("2"))
+                      ?? allSems.FirstOrDefault(s => (s.SemesterName ?? "").Contains("2"))
+                      ?? allSems.FirstOrDefault(s => hk1 != null && s.SemesterID != hk1.SemesterID);
+
+            var terms = new List<object>();
+            if (hk1 != null) terms.Add(new { SemesterID = hk1.SemesterID, Text = "Học kỳ 1" });
+            if (hk2 != null && hk2.SemesterID != hk1?.SemesterID)
+                terms.Add(new { SemesterID = hk2.SemesterID, Text = "Học kỳ 2" });
+
+            if (terms.Count == 1 && hk1 != null)
+                terms.Add(new { SemesterID = hk1.SemesterID, Text = "Học kỳ 2" });
+
+            int? selectedSemId = terms.Cast<dynamic>().Any(t => (int)t.SemesterID == curSem?.SemesterID)
+                ? curSem?.SemesterID
+                : hk1?.SemesterID;
+
+            ViewBag.Semesters = new SelectList(terms, "SemesterID", "Text", selectedSemId);
             return View();
         }
 
         [HttpPost]
-        [ValidateAntiForgeryToken]
         public IActionResult AutoGenerate(int? semesterId, string? schoolYear, int periodsPerDay = 10, bool clearOld = true)
         {
-            var classIds = _context.SchoolGradeClasses.AsNoTracking()
+            semesterId ??= CurrentSemId();
+            if (semesterId == null)
+            {
+                TempData["Error"] = "Không xác định được học kỳ để tạo thời khóa biểu.";
+                return RedirectToAction(nameof(AutoGenerate));
+            }
+
+            var classIds = _context.SchoolGradeClasses
                 .Where(c => c.IsActive && (string.IsNullOrEmpty(schoolYear) || c.SchoolYear == schoolYear))
                 .Select(c => c.ID).ToList();
 
@@ -207,7 +243,7 @@ namespace aznews.Areas.Admin.Controllers
             }
 
             var res = TimetableGenerator.Generate(_context, classIds,
-                new TimetableOptions { PeriodsPerDay = periodsPerDay });
+                new TimetableOptions { PeriodsPerDay = periodsPerDay }, semesterId);
 
             if (res.Items.Count == 0)
             {
@@ -215,24 +251,23 @@ namespace aznews.Areas.Admin.Controllers
                 return RedirectToAction(nameof(AutoGenerate));
             }
 
+            foreach (var item in res.Items)
+            {
+                item.SemesterID = semesterId;
+            }
+
             using var tx = _context.Database.BeginTransaction();
-            try
+            if (clearOld)
             {
-                if (clearOld)
-                {
-                    var old = _context.Timetables.Where(t => classIds.Contains(t.ClassID)).ToList();
-                    _context.Timetables.RemoveRange(old);
-                }
-                _context.Timetables.AddRange(res.Items);
-                _context.SaveChanges();
-                tx.Commit();
+                var old = _context.Timetables
+                    .Where(t => classIds.Contains(t.ClassID) && t.SemesterID == semesterId).ToList();
+                _context.Timetables.RemoveRange(old);
             }
-            catch
-            {
-                tx.Rollback();
-                TempData["Error"] = "Có lỗi xảy ra khi lưu thời khóa biểu tự động.";
-                return RedirectToAction(nameof(AutoGenerate));
-            }
+            _context.Timetables.AddRange(res.Items);
+            _context.SaveChanges();
+            tx.Commit();
+
+            HttpContext.Session.SetInt32("SemesterID", semesterId.Value);
 
             TempData["Success"] = $"Đã xếp {res.Items.Count} tiết cho {classIds.Count} lớp.";
             if (res.Problems.Count > 0)
@@ -244,16 +279,15 @@ namespace aznews.Areas.Admin.Controllers
         public IActionResult Create()
         {
             LoadDropdowns();
-            return View(new tblTimetable { IsActive = true });
+            return View(new tblTimetable { IsActive = true, SemesterID = CurrentSemId() });
         }
 
-        // CREATE (POST): nhận nhiều tiết cùng lúc
+        // CREATE (POST)
         [HttpPost]
-        [ValidateAntiForgeryToken]
         public IActionResult Create(tblTimetable model, int[] periods)
         {
-            // Bỏ kiểm tra Period đơn lẻ, vì ta dùng danh sách tiết
             ModelState.Remove("Period");
+            model.SemesterID ??= CurrentSemId();
 
             if (periods == null || periods.Length == 0)
                 ModelState.AddModelError("", "Vui lòng chọn ít nhất một tiết!");
@@ -262,11 +296,11 @@ namespace aznews.Areas.Admin.Controllers
             {
                 foreach (var p in periods)
                 {
-                    if (_context.Timetables.Any(t => t.IsActive != false && t.ClassID == model.ClassID
+                    if (_context.Timetables.Any(t => t.SemesterID == model.SemesterID && t.ClassID == model.ClassID
                         && t.DayOfWeek == model.DayOfWeek && t.Period == p))
                         ModelState.AddModelError("", $"Lớp này đã có môn ở tiết {p}!");
 
-                    if (_context.Timetables.Any(t => t.IsActive != false && t.TeacherUserID == model.TeacherUserID
+                    if (_context.Timetables.Any(t => t.SemesterID == model.SemesterID && t.TeacherUserID == model.TeacherUserID
                         && t.DayOfWeek == model.DayOfWeek && t.Period == p))
                         ModelState.AddModelError("", $"Giáo viên này đã có lịch dạy ở tiết {p}!");
                 }
@@ -285,7 +319,8 @@ namespace aznews.Areas.Admin.Controllers
                         SubjectName = model.SubjectName,
                         Room = model.Room,
                         Note = model.Note,
-                        IsActive = model.IsActive
+                        IsActive = model.IsActive,
+                        SemesterID = model.SemesterID
                     });
                 }
                 _context.SaveChanges();
@@ -310,20 +345,19 @@ namespace aznews.Areas.Admin.Controllers
 
         // EDIT (POST)
         [HttpPost]
-        [ValidateAntiForgeryToken]
         public IActionResult Edit(tblTimetable model)
         {
-            // Kiểm tra trùng, bỏ qua chính bản ghi đang sửa
-            if (model.IsActive != false)
-            {
-                if (_context.Timetables.Any(t => t.ID != model.ID && t.IsActive != false && t.ClassID == model.ClassID
-                    && t.DayOfWeek == model.DayOfWeek && t.Period == model.Period))
-                    ModelState.AddModelError("", "Lớp này đã có môn ở tiết đó!");
+            if (model.SemesterID == null)
+                model.SemesterID = _context.Timetables.AsNoTracking()
+                    .Where(t => t.ID == model.ID).Select(t => t.SemesterID).FirstOrDefault();
 
-                if (_context.Timetables.Any(t => t.ID != model.ID && t.IsActive != false && t.TeacherUserID == model.TeacherUserID
-                    && t.DayOfWeek == model.DayOfWeek && t.Period == model.Period))
-                    ModelState.AddModelError("", "Giáo viên này đã có lịch dạy ở tiết đó!");
-            }
+            if (_context.Timetables.Any(t => t.ID != model.ID && t.SemesterID == model.SemesterID && t.ClassID == model.ClassID
+                && t.DayOfWeek == model.DayOfWeek && t.Period == model.Period))
+                ModelState.AddModelError("", "Lớp này đã có môn ở tiết đó!");
+
+            if (_context.Timetables.Any(t => t.ID != model.ID && t.SemesterID == model.SemesterID && t.TeacherUserID == model.TeacherUserID
+                && t.DayOfWeek == model.DayOfWeek && t.Period == model.Period))
+                ModelState.AddModelError("", "Giáo viên này đã có lịch dạy ở tiết đó!");
 
             if (ModelState.IsValid)
             {
@@ -341,19 +375,16 @@ namespace aznews.Areas.Admin.Controllers
         {
             if (id == null || id == 0) return NotFound();
 
-            var model = _context.Timetables.AsNoTracking().FirstOrDefault(t => t.ID == id);
+            var model = _context.Timetables.Find(id);
             if (model == null) return NotFound();
 
-            ViewBag.ClassName = _context.SchoolGradeClasses.AsNoTracking()
-                .Where(c => c.ID == model.ClassID).Select(c => c.ClassName).FirstOrDefault();
-            ViewBag.TeacherName = _context.TeacherUsers.AsNoTracking()
-                .Where(t => t.TeacherUserID == model.TeacherUserID).Select(t => t.TeacherUserName).FirstOrDefault();
+            ViewBag.ClassName = _context.SchoolGradeClasses.Find(model.ClassID)?.ClassName;
+            ViewBag.TeacherName = _context.TeacherUsers.Find(model.TeacherUserID)?.TeacherUserName;
             return View(model);
         }
 
         // DELETE (POST)
         [HttpPost, ActionName("Delete")]
-        [ValidateAntiForgeryToken]
         public IActionResult DeleteConfirmed(int id)
         {
             var model = _context.Timetables.Find(id);

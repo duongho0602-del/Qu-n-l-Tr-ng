@@ -48,7 +48,7 @@ namespace aznews.Services
         class Lesson { public int ClassId, SubjectId, TeacherUserId, Need; public string SubjectName = ""; public bool Heavy; }
         class Place { public Lesson L = null!; public int Day, Period; }
 
-        public static TimetableResult Generate(DataContext db, List<int> classIds, TimetableOptions opt)
+        public static TimetableResult Generate(DataContext db, List<int> classIds, TimetableOptions opt, int? semesterId = null)
         {
             var res = new TimetableResult();
             var subjects = db.Subjects.Where(s => s.IsActive).ToList();
@@ -97,11 +97,12 @@ namespace aznews.Services
             foreach (var kv in load.Where(k => k.Value > totalSlots))
                 res.Problems.Add($"Giáo viên (TeacherUserID {kv.Key}) phải dạy {kv.Value} tiết, vượt số ô {totalSlots}/tuần. Tăng số tiết/ngày hoặc thêm giáo viên.");
 
-            // 3) Chạy nhiều lần, giữ bản tốt nhất
+            // 3) Chạy nhiều lần theo từng học kỳ, giữ bản tốt nhất
+            int semSalt = (semesterId ?? 0) * 100003;
             List<Place>? bestPlaces = null; int bestUnplaced = int.MaxValue;
             for (int attempt = 0; attempt < opt.Attempts; attempt++)
             {
-                var rng = new Random(attempt * 7919 + 13);
+                var rng = new Random(semSalt + attempt * 7919 + 13);
                 var (places, unplaced) = Run(lessons, load, opt, rng, attempt % 15);
                 if (unplaced < bestUnplaced) { bestUnplaced = unplaced; bestPlaces = places; }
                 if (bestUnplaced == 0) break;
@@ -117,7 +118,8 @@ namespace aznews.Services
                     DayOfWeek = p.Day,
                     Period = p.Period,
                     Room = null,
-                    IsActive = true
+                    IsActive = true,
+                    SemesterID = semesterId
                 }).ToList();
             if (res.Unplaced > 0)
                 res.Problems.Add($"Còn {res.Unplaced} tiết chưa xếp được (quá chặt). Thử tăng số tiết/ngày hoặc giảm số tiết/tuần.");

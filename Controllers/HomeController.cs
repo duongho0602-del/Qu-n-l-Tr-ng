@@ -31,11 +31,11 @@ namespace aznews.Controllers
 
             int tuid = Functions.TeacherUserID;
 
-            // Lịch dạy hôm nay + các lớp giáo viên được phân công (theo thời khóa biểu)
-            vm.Lessons = DashboardHelper.TodayLessons(_context, tuid, null);
-            var assignedIds = _context.Timetables
-                .Where(t => t.IsActive == true && t.TeacherUserID == tuid)
-                .Select(t => t.ClassID).Distinct().ToList();
+            // Lịch dạy hôm nay + các lớp giáo viên được phân công (theo thời khóa biểu của học kỳ hiện tại)
+            // SỬA: truyền học kỳ để không lẫn tiết của học kỳ khác
+            vm.Lessons = DashboardHelper.TodayLessons(_context, tuid, null, vm.SemesterId);
+            // SỬA: chỉ lấy lớp được phân công trong học kỳ hiện tại
+            var assignedIds = DashboardHelper.AssignedClassIds(_context, tuid, vm.SemesterId);
             vm.Scoped = assignedIds.Count > 0;
 
             List<int>? studentIds = null;

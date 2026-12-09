@@ -4,19 +4,41 @@
 }
 
 <style>
-    .ag-form .form-select, .ag-form .form-control {
-        height: 44px; border-radius: 8px; border: 1px solid #dfe3ec;
-        background-color: #fff; box-shadow: none;
+    .ag-form .form-select,
+    .ag-form .form-control {
+        height: 44px;
+        border-radius: 8px;
+        border: 1px solid #dfe3ec;
+        background-color: #fff;
+        box-shadow: none;
     }
-    .ag-form .form-select:focus, .ag-form .form-control:focus {
-        border-color: #4154f1; box-shadow: 0 0 0 3px rgba(65,84,241,.12);
+
+    .ag-form .form-select:focus,
+    .ag-form .form-control:focus {
+        border-color: #4154f1;
+        box-shadow: 0 0 0 3px rgba(65, 84, 241, .12);
     }
-    .ag-form label.lbl { font-weight: 600; margin-bottom: 6px; display: block; }
-    .ag-form .btn { height: 44px; display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; color: #fff !important; }
+
+    .ag-form label.lbl {
+        font-weight: 600;
+        margin-bottom: 6px;
+        display: block;
+    }
+
+    .ag-form .btn {
+        height: 44px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 8px;
+        color: #fff !important;
+    }
 </style>
 
 <main id="main" class="main">
-    <div class="pagetitle mb-3"><h2>Tạo thời khóa biểu tự động</h2></div>
+    <div class="pagetitle mb-3">
+        <h2>Tạo thời khóa biểu tự động</h2>
+    </div>
 
     @if (TempData["Error"] != null)
     {
@@ -30,22 +52,22 @@
                 <div class="row">
                     <div class="col-md-3 mb-3">
                         <label class="lbl">Học kỳ</label>
-                        <select name="semesterId" class="form-select" asp-items="@((SelectList)ViewBag.Semesters)">
-                            <option value="">Tất cả học kỳ</option>
+                        <select name="semesterId" class="form-select" asp-items="@((SelectList)ViewBag.Semesters)" required>
                         </select>
                     </div>
                     <div class="col-md-3 mb-3">
                         <label class="lbl">Năm học</label>
-                        <select name="schoolYear" class="form-select" asp-items="@((SelectList)ViewBag.Years)">
-                            <option value="">Tất cả năm học</option>
+                        <select name="schoolYear" class="form-select" asp-items="@((SelectList)ViewBag.Years)" required>
                         </select>
                     </div>
                     <div class="col-md-3 mb-3">
                         <label class="lbl">Số tiết mỗi ngày</label>
-                        <input name="periodsPerDay" type="number" min="4" max="10" value="10" class="form-control" />
+                        <input name="periodsPerDay" type="number" min="4" max="10" value="10" class="form-control" required />
                     </div>
                     <div class="col-md-3 mb-3 d-flex align-items-end">
-                        <label class="mb-2"><input type="checkbox" name="clearOld" value="true" checked /> Xóa TKB cũ của các lớp này</label>
+                        <label class="mb-2">
+                            <input type="checkbox" name="clearOld" value="true" checked /> Xóa TKB cũ của các lớp này
+                        </label>
                     </div>
                 </div>
 

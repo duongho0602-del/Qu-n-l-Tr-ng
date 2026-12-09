@@ -170,25 +170,27 @@ namespace aznews.Models
         public static int TodayDow(DateTime d) => d.DayOfWeek == DayOfWeek.Sunday ? 8 : (int)d.DayOfWeek + 1;
 
         // Tiết học hôm nay. teacherUserId / classId: lọc theo giáo viên hoặc lớp; để trống cả hai = toàn trường
-        public static List<LessonRow> TodayLessons(DataContext c, int? teacherUserId, int? classId)
+        // SỬA: semesterId: chỉ lấy tiết của học kỳ này (null hoặc 0 = không lọc)
+        public static List<LessonRow> TodayLessons(DataContext c, int? teacherUserId, int? classId, int? semesterId = null)
         {
-            try { return TodayLessonsCore(c, teacherUserId, classId); }
+            try { return TodayLessonsCore(c, teacherUserId, classId, semesterId); }
             catch (Exception) { return new List<LessonRow>(); }   // bảng thời khóa biểu lệch cấu trúc -> bỏ qua khối này
         }
 
-        private static List<LessonRow> TodayLessonsCore(DataContext c, int? teacherUserId, int? classId)
+        private static List<LessonRow> TodayLessonsCore(DataContext c, int? teacherUserId, int? classId, int? semesterId)
         {
             int dow = TodayDow(DateTime.Now);
             if (dow > 7) return new List<LessonRow>();
             var q = c.Timetables.Where(t => t.IsActive == true && t.DayOfWeek == dow);
+            if (semesterId.HasValue && semesterId.Value > 0)          // SỬA: lọc theo học kỳ
+                q = q.Where(t => t.SemesterID == semesterId.Value);
             if (teacherUserId.HasValue) q = q.Where(t => t.TeacherUserID == teacherUserId.Value);
             if (classId.HasValue) q = q.Where(t => t.ClassID == classId.Value);
             var list = q.OrderBy(t => t.Period).ThenBy(t => t.ClassID).ToList();
 
             var classNames = c.SchoolGradeClasses.ToDictionary(x => x.ID, x => x.ClassName ?? "");
             var tids = list.Select(t => t.TeacherUserID).Distinct().ToList();
-            var teachers = c.TeacherUsers.Where(u => tids.Contains(u.TeacherUserID))
-                            .ToDictionary(u => u.TeacherUserID, u => u.TeacherUserName ?? "");
+            var teachers = TeacherNames(c, tids);                      // SỬA: lấy họ tên thay vì tên đăng nhập
             return list.Select(t => new LessonRow
             {
                 Period = t.Period,
@@ -200,13 +202,37 @@ namespace aznews.Models
             }).ToList();
         }
 
+        // SỬA (hàm mới): họ tên giáo viên theo TeacherUserID; nếu không có hồ sơ thì dùng tên đăng nhập
+                // Họ tên giáo viên theo TeacherUserID; nếu không có hồ sơ thì dùng tên đăng nhập
+        private static Dictionary<int, string> TeacherNames(DataContext c, List<int> teacherUserIds)
+        {
+            var result = c.TeacherUsers.Where(u => teacherUserIds.Contains(u.TeacherUserID))
+                          .ToDictionary(u => u.TeacherUserID, u => u.TeacherUserName ?? "");
+            try
+            {
+                var ids = teacherUserIds.Select(i => (int?)i).ToList();
+                var full = c.Teachers
+                    .Where(t => t.TeacherUserID != null && ids.Contains(t.TeacherUserID))
+                    .ToList()
+                    .GroupBy(t => t.TeacherUserID!.Value)
+                    .ToDictionary(g => g.Key, g => g.First().FullName ?? "");
+                foreach (var kv in full)
+                    if (!string.IsNullOrWhiteSpace(kv.Value)) result[kv.Key] = kv.Value;
+            }
+            catch (Exception) { /* không đọc được hồ sơ -> giữ tên đăng nhập */ }
+            return result;
+        }
+
         // Các lớp giáo viên được phân công theo thời khóa biểu (lỗi/không có -> danh sách rỗng)
-        public static List<int> AssignedClassIds(DataContext c, int teacherUserId)
+        // SỬA: thêm semesterId (tùy chọn) để chỉ tính học kỳ hiện tại
+        public static List<int> AssignedClassIds(DataContext c, int teacherUserId, int? semesterId = null)
         {
             try
             {
-                return c.Timetables.Where(t => t.IsActive == true && t.TeacherUserID == teacherUserId)
-                        .Select(t => t.ClassID).Distinct().ToList();
+                var q = c.Timetables.Where(t => t.IsActive == true && t.TeacherUserID == teacherUserId);
+                if (semesterId.HasValue && semesterId.Value > 0)
+                    q = q.Where(t => t.SemesterID == semesterId.Value);
+                return q.Select(t => t.ClassID).Distinct().ToList();
             }
             catch (Exception) { return new List<int>(); }
         }

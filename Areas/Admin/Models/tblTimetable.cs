@@ -41,6 +41,9 @@ namespace aznews.Areas.Admin.Models
         [Display(Name = "Trạng thái")]
         public bool? IsActive { get; set; }
 
+        [Display(Name = "Học kỳ")]
+        public int? SemesterID { get; set; }
+
         [NotMapped]
         public string? ClassName { get; set; }
     }

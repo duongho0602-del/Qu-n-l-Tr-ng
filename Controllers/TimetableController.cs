@@ -15,15 +15,27 @@ namespace aznews.Controllers
             if (teacherId == null)
                 return RedirectToAction("Index", "Login");
 
+            // Học kỳ hiện tại; nếu chưa đặt thì lấy học kỳ chứa ngày hôm nay
+            var sem = _db.Semesters.FirstOrDefault(s => s.IsCurrent)
+                   ?? _db.Semesters.FirstOrDefault(s =>
+                          s.StartDate <= DateTime.Today && DateTime.Today <= s.EndDate);
+
+            if (sem == null)
+            {
+                ViewBag.SemesterText = "Chưa có học kỳ hiện tại";
+                return View(new List<tblTimetable>());
+            }
+
             var list = _db.Timetables
-                .Where(t => t.TeacherUserID == teacherId && t.IsActive == true)
+                .Where(t => t.TeacherUserID == teacherId
+                         && t.IsActive == true
+                         && t.SemesterID == sem.SemesterID)
                 .OrderBy(t => t.DayOfWeek).ThenBy(t => t.Period)
                 .ToList();
 
-            // Lấy tên lớp một lần cho tất cả ClassID liên quan
             var classIds = list.Select(t => t.ClassID).Distinct().ToList();
 
-            var classNames = _db.SchoolGradeClasses      // đổi nếu DbSet tên khác
+            var classNames = _db.SchoolGradeClasses
                 .Where(c => classIds.Contains(c.ID))
                 .ToDictionary(c => c.ID, c => c.ClassName);
 
@@ -34,6 +46,7 @@ namespace aznews.Controllers
                     : $"Lớp {t.ClassID}";
             }
 
+            ViewBag.SemesterText = $"{sem.SemesterName} - {sem.SchoolYear}";
             return View(list);
         }
     }

@@ -44,7 +44,8 @@ namespace aznews.Areas.Student.Controllers
             // Phần dùng được kể cả khi chưa có hồ sơ: lịch học hôm nay + thông báo
             if (classId.HasValue)
             {
-                vm.Lessons = DashboardHelper.TodayLessons(_context, null, classId);
+                // SỬA: truyền học kỳ hiện tại để không lẫn tiết của học kỳ khác
+                vm.Lessons = DashboardHelper.TodayLessons(_context, null, classId, vm.SemesterId);
                 if (student == null)
                     vm.ClassName = _context.SchoolGradeClasses.Where(c => c.ID == classId)
                                     .Select(c => c.ClassName).FirstOrDefault() ?? "";

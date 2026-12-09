@@ -1,41 +1,53 @@
 @model aznews.Models.tblSchoolGradeClass
 @{
     Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    ViewData["Title"] = "Thêm mới Trường - Khối - Lớp";
+    var years = ViewBag.Years as List<string> ?? new List<string>();
 }
 
 <main id="main" class="main">
     <div class="pagetitle">
-        <h2>Add a School - Grade - Class item</h2>
+        <h2>Thêm mới Trường - Khối - Lớp</h2>
     </div>
     <div class="container shadow p-5">
         <form method="post" asp-area="Admin" asp-controller="SchoolGradeClass" asp-action="Create">
             <div class="form-row">
                 <div class="form-group col-md-6 mb-3">
-                    <label>Tên Trường</label>
+                    <label>Tên trường</label>
                     <input type="text" class="form-control" asp-for="SchoolName" placeholder="Nhập tên trường...">
                     <span asp-validation-for="SchoolName" class="alert-danger"></span>
                 </div>
                 <div class="form-group col-md-6 mb-3">
                     <label>Khối</label>
                     <input type="text" class="form-control" asp-for="GradeName"
-                           placeholder="Nhập khối...">
+                           placeholder="Nhập khối (vd: 10, 11, 12)...">
                     <span asp-validation-for="GradeName" class="alert-danger"></span>
                 </div>
                 <div class="form-group col-md-6 mb-3">
-                    <label>Tên Lớp</label>
+                    <label>Tên lớp</label>
                     <input type="text" class="form-control" asp-for="ClassName"
                            placeholder="Nhập tên lớp (vd: 12A1)...">
                     <span asp-validation-for="ClassName" class="alert-danger"></span>
                 </div>
                 <div class="form-group col-md-6 mb-3">
-                    <label>Khóa</label>
-                    <input type="text" class="form-control" asp-for="SchoolYear"
-                           placeholder="Nhập khóa (e.g. 2025-2026)...">
+                    <label>Khóa (năm học)</label>
+                    <select asp-for="SchoolYear" class="form-control" required>
+                        <option value="">-- Chọn năm học --</option>
+                        @foreach (var y in years)
+                        {
+                            <option value="@y">@y</option>
+                        }
+                    </select>
+                    <span asp-validation-for="SchoolYear" class="alert-danger"></span>
+                    <div class="form-text">
+                        Chưa thấy năm học cần chọn? Thêm ở mục
+                        <a href="/Admin/Semester">Năm học - Học kỳ</a>.
+                    </div>
                 </div>
                 <div class="form-group col-md-6 mb-3">
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" asp-for="IsActive" checked />
-                        <label class="form-check-label" asp-for="IsActive">Visible</label>
+                        <label class="form-check-label" asp-for="IsActive">Hiển thị</label>
                     </div>
                 </div>
             </div>

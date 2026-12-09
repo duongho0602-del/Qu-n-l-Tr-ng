@@ -79,6 +79,23 @@ namespace aznews.Areas.Admin.Controllers
             return list;
         }
 
+        // Lớp theo năm học (nếu chưa chọn năm học thì lấy tất cả)
+        private List<SelectListItem> ClassItemsByYear(string firstText, string? year)
+        {
+            var q = _context.SchoolGradeClasses.AsQueryable();
+            if (!string.IsNullOrEmpty(year))
+                q = q.Where(c => c.SchoolYear == year);
+
+            var list = q.OrderBy(c => c.GradeName).ThenBy(c => c.ClassName)
+                .Select(c => new SelectListItem
+                {
+                    Text = c.ClassName + " (" + c.SchoolYear + ")",
+                    Value = c.ID.ToString()
+                }).ToList();
+            list.Insert(0, new SelectListItem { Text = firstText, Value = "0" });
+            return list;
+        }
+
         private static void MarkSelected(List<SelectListItem> items, int? value)
         {
             foreach (var i in items) i.Selected = i.Value == (value ?? 0).ToString();
@@ -94,10 +111,20 @@ namespace aznews.Areas.Admin.Controllers
         }
 
         // ===== READ: danh sách các đầu điểm (có lọc) =====
-        public IActionResult Index(int? classId, int? subjectId, int? semesterId, int? scoreTypeId, string? keyword)
+        // all=true: xem tất cả học kỳ (bỏ mặc định học kỳ hiện tại)
+        public IActionResult Index(string? year, string? semester, int? classId, int? subjectId,
+                                   int? scoreTypeId, string? keyword, bool all = false, int page = 1)
         {
             if (!Functions.IsLogin())
                 return RedirectToAction("Index", "Login");
+
+            // Mặc định: học kỳ hiện tại, trừ khi người dùng đã tự lọc hoặc bấm "Xem tất cả"
+            bool userFiltered = Request.Query.ContainsKey("year") || Request.Query.ContainsKey("semester");
+            if (!all && !userFiltered)
+            {
+                var cur = _context.Semesters.FirstOrDefault(s => s.IsCurrent);
+                if (cur != null) { year = cur.SchoolYear; semester = cur.SemesterName; }
+            }
 
             var q = _context.Scores
                 .Include(s => s.Student).ThenInclude(st => st!.SchoolGradeClass)
@@ -106,12 +133,14 @@ namespace aznews.Areas.Admin.Controllers
                 .Include(s => s.ScoreType)
                 .AsQueryable();
 
+            if (!string.IsNullOrEmpty(year))
+                q = q.Where(s => s.Semester!.SchoolYear == year);
+            if (!string.IsNullOrEmpty(semester))
+                q = q.Where(s => s.Semester!.SemesterName == semester);
             if (classId.HasValue && classId > 0)
                 q = q.Where(s => s.Student!.ClassID == classId);
             if (subjectId.HasValue && subjectId > 0)
                 q = q.Where(s => s.SubjectID == subjectId);
-            if (semesterId.HasValue && semesterId > 0)
-                q = q.Where(s => s.SemesterID == semesterId);
             if (scoreTypeId.HasValue && scoreTypeId > 0)
                 q = q.Where(s => s.ScoreTypeID == scoreTypeId);
             if (!string.IsNullOrWhiteSpace(keyword))
@@ -120,27 +149,38 @@ namespace aznews.Areas.Admin.Controllers
                 q = q.Where(s => s.Student!.FullName!.Contains(kw) || s.Student!.StudentCode!.Contains(kw));
             }
 
+            int total = q.Count();
+            const int pageSize = 30;
+            int totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+            page = Math.Min(Math.Max(1, page), totalPages);
+
             var list = q.OrderBy(s => s.Student!.FullName)
                         .ThenBy(s => s.SemesterID)
                         .ThenBy(s => s.Subject!.SubjectName)
                         .ThenBy(s => s.ScoreTypeID)
                         .ThenBy(s => s.ScoreID)
+                        .Skip((page - 1) * pageSize).Take(pageSize)
                         .ToList();
 
-            var classFilter = ClassItems("--- Tất cả lớp ---");
+            var classFilter = ClassItemsByYear("--- Tất cả lớp ---", year);
             var subjectFilter = SubjectItems(); subjectFilter[0].Text = "--- Tất cả môn ---";
-            var semesterFilter = SemesterItems("--- Tất cả học kỳ ---");
             var typeFilter = ScoreTypeItems("--- Tất cả loại điểm ---");
             MarkSelected(classFilter, classId);
             MarkSelected(subjectFilter, subjectId);
-            MarkSelected(semesterFilter, semesterId);
             MarkSelected(typeFilter, scoreTypeId);
 
+            ViewBag.Years = _context.Semesters.Where(s => s.SchoolYear != null)
+                                .Select(s => s.SchoolYear!).Distinct()
+                                .OrderByDescending(x => x).ToList();
+            ViewBag.Year = year;
+            ViewBag.Semester = semester;
             ViewBag.ClassFilter = classFilter;
             ViewBag.SubjectFilter = subjectFilter;
-            ViewBag.SemesterFilter = semesterFilter;
             ViewBag.TypeFilter = typeFilter;
             ViewBag.Keyword = keyword;
+            ViewBag.Total = total;
+            ViewBag.Page = page;
+            ViewBag.TotalPages = totalPages;
 
             return View(list);
         }
@@ -247,7 +287,6 @@ namespace aznews.Areas.Admin.Controllers
             return View(model);
         }
 
-        
         public IActionResult Edit(long? id)
         {
             if (!Functions.IsLogin())
@@ -330,7 +369,6 @@ namespace aznews.Areas.Admin.Controllers
             _context.SaveChanges();
             return RedirectToAction("Index");
         }
-       
 
         // ===== Hỗ trợ =====
         private void ValidateScore(tblScore model)
@@ -340,7 +378,7 @@ namespace aznews.Areas.Admin.Controllers
             if (model.SubjectID <= 0)
                 ModelState.AddModelError("SubjectID", "Vui lòng chọn môn học");
             if (model.SemesterID <= 0)
-                ModelState.AddModelError("SemesterID", "Vui lòng chọn học kỳ");
+                ModelState.AddModelError("SemesterID", "Vvui lòng chọn học kỳ");
             if (model.ScoreTypeID <= 0)
                 ModelState.AddModelError("ScoreTypeID", "Vui lòng chọn loại điểm");
         }

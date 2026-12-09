@@ -3,7 +3,78 @@
 @{
     Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
     int stt = 1;
+    var years = ViewBag.Years as List<string> ?? new List<string>();
+    var selYear = ViewBag.Year as string;
+    // SỬA: học kỳ lọc là chữ "Học kỳ 1" / "Học kỳ 2", không còn là số
+    var selSem = ViewBag.Semester as string;
+    bool filtering = !string.IsNullOrEmpty(selYear) || !string.IsNullOrEmpty(selSem);
+    int total = Model.Count();
 }
+
+<style>
+    .filter-bar {
+        background: #fff;
+        border-radius: 14px;
+        box-shadow: 0 2px 12px rgba(0,0,0,.06);
+        padding: 16px 20px;
+        margin-bottom: 18px;
+    }
+    .filter-bar .filter-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #6b7280;
+        text-transform: uppercase;
+        letter-spacing: .4px;
+        margin-bottom: 6px;
+        display: block;
+    }
+    .filter-bar .input-group-text {
+        background: #eef2ff;
+        border: 1px solid #dbe2ff;
+        color: #4154f1;
+        border-radius: 10px 0 0 10px;
+    }
+    .filter-bar .form-select {
+        border: 1px solid #dbe2ff;
+        border-radius: 0 10px 10px 0;
+        height: 42px;
+        font-size: 14px;
+        cursor: pointer;
+    }
+    .filter-bar .form-select:focus {
+        border-color: #4154f1;
+        box-shadow: 0 0 0 .2rem rgba(65,84,241,.15);
+    }
+    .filter-bar .btn-reset {
+        height: 42px;
+        border-radius: 10px;
+        border: 1px solid #e5e7eb;
+        background: #fff;
+        color: #374151;
+        font-weight: 600;
+        padding: 0 16px;
+    }
+    .filter-bar .btn-reset:hover { background: #f3f4f6; }
+    .result-chip {
+        display: inline-block;
+        background: #eef2ff;
+        color: #4154f1;
+        border-radius: 20px;
+        padding: 4px 12px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    .result-chip.warn { background: #fff3cd; color: #946200; }
+    .tag-year {
+        display: inline-block;
+        background: #e8f7ee;
+        color: #15803d;
+        border-radius: 8px;
+        padding: 2px 10px;
+        font-weight: 600;
+        font-size: 13px;
+    }
+</style>
 
 <main id="main" class="main">
     <div class="pagetitle">
@@ -16,6 +87,57 @@
         </a>
     </p>
 
+    <form method="get" class="filter-bar">
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-md-4 col-lg-3">
+                <label class="filter-label">Năm học (Khóa)</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-calendar3"></i></span>
+                    <select name="year" class="form-select" onchange="this.form.submit()">
+                        <option value="">Tất cả năm học</option>
+                        @foreach (var y in years)
+                        {
+                            <option value="@y" selected="@(y == selYear)">@y</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-5 col-lg-4">
+                <label class="filter-label">Học kỳ</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-journal-bookmark"></i></span>
+                    @* SỬA: chỉ còn Học kỳ 1 và Học kỳ 2 *@
+                    <select name="semester" class="form-select" onchange="this.form.submit()">
+                        <option value="">Tất cả học kỳ</option>
+                        <option value="Học kỳ 1" selected="@(selSem == "Học kỳ 1")">Học kỳ 1</option>
+                        <option value="Học kỳ 2" selected="@(selSem == "Học kỳ 2")">Học kỳ 2</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-3 col-lg-5 d-flex align-items-center gap-3">
+                @if (filtering)
+                {
+                    <a href="/Admin/SchoolGradeClass" class="btn-reset d-inline-flex align-items-center">
+                        <i class="bi bi-x-circle me-1"></i> Xóa lọc
+                    </a>
+                }
+                <span class="result-chip @(total == 0 ? "warn" : "")">
+                    @(filtering ? "Tìm thấy" : "Tổng cộng") @total lớp
+                </span>
+            </div>
+        </div>
+        @* SỬA: điều kiện theo chuỗi *@
+        @if (!string.IsNullOrEmpty(selSem))
+        {
+            <div class="form-text mt-2">
+                <i class="bi bi-info-circle"></i>
+                Lọc theo học kỳ chỉ hiện các lớp đã có thời khóa biểu trong học kỳ đó.
+            </div>
+        }
+    </form>
+
     <div class="card recent-sales overflow-auto">
         <div class="card-body mt-4">
             <table class="table table-borderless datatable">
@@ -25,6 +147,7 @@
                         <th scope="col">Tên trường</th>
                         <th scope="col">Khối</th>
                         <th scope="col">Lớp</th>
+                        <th scope="col">Khóa</th>
                         <th scope="col">Trạng thái</th>
                         <th scope="col">Chức năng</th>
                     </tr>
@@ -37,6 +160,7 @@
                             <td>@item.SchoolName</td>
                             <td>@item.GradeName</td>
                             <td>@item.ClassName</td>
+                            <td><span class="tag-year">@item.SchoolYear</span></td>
                             <td>@(item.IsActive == true ? "Hiển thị" : "Ẩn")</td>
                             <td>
                                 <a asp-action="Edit" asp-route-id="@item.ID" class="btn btn-primary btn-sm"
