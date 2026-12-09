@@ -2,222 +2,150 @@
 @using aznews.Models
 @using Microsoft.AspNetCore.Mvc.Rendering
 @{
-    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
-
-    var years = ViewBag.Years as List<string> ?? new List<string>();
-    var selYear = ViewBag.Year as string ?? "";
-    var selSem = ViewBag.Semester as string ?? "";
-    var keyword = ViewBag.Keyword as string ?? "";
+    var yearItems = ViewBag.YearFilter as List<SelectListItem> ?? new List<SelectListItem>();
+    var semesterItems = ViewBag.SemesterFilter as List<SelectListItem> ?? new List<SelectListItem>();
     var classItems = ViewBag.ClassFilter as List<SelectListItem> ?? new List<SelectListItem>();
     var subjectItems = ViewBag.SubjectFilter as List<SelectListItem> ?? new List<SelectListItem>();
     var typeItems = ViewBag.TypeFilter as List<SelectListItem> ?? new List<SelectListItem>();
+    var keyword = ViewBag.Keyword as string ?? "";
     int total = ViewBag.Total is int t ? t : 0;
-    int page = ViewBag.Page is int p0 ? p0 : 1;
-    int totalPages = ViewBag.TotalPages is int tp ? tp : 1;
-    int pageSize = 30;
-    int stt = (page - 1) * pageSize + 1;
+    bool noSubject = ViewBag.NoSubject is bool b && b;
+    int stt = 1;
 
-    string classId = classItems.FirstOrDefault(x => x.Selected)?.Value ?? "0";
-    string subjectId = subjectItems.FirstOrDefault(x => x.Selected)?.Value ?? "0";
-    string typeId = typeItems.FirstOrDefault(x => x.Selected)?.Value ?? "0";
-
-    bool filtering = !string.IsNullOrEmpty(selYear) || !string.IsNullOrEmpty(selSem)
-                     || classId != "0" || subjectId != "0" || typeId != "0" || !string.IsNullOrEmpty(keyword);
-
-    string PageUrl(int pg) =>
-        "/Admin/Score?year=" + Uri.EscapeDataString(selYear)
-        + "&semester=" + Uri.EscapeDataString(selSem)
-        + "&classId=" + classId
-        + "&subjectId=" + subjectId
-        + "&scoreTypeId=" + typeId
-        + "&keyword=" + Uri.EscapeDataString(keyword)
-        + "&page=" + pg;
+    string selYear = yearItems.FirstOrDefault(x => x.Selected && !string.IsNullOrEmpty(x.Value))?.Text ?? "";
+    string selSemester = semesterItems.FirstOrDefault(x => x.Selected && x.Value != "0")?.Text ?? "";
 }
 
 <style>
-    .filter-bar { background:#fff; border-radius:14px; box-shadow:0 2px 12px rgba(0,0,0,.06); padding:16px 20px; margin-bottom:18px; }
-    .filter-bar .filter-label { font-size:12px; font-weight:600; color:#6b7280; text-transform:uppercase; letter-spacing:.4px; margin-bottom:6px; display:block; }
-    .filter-bar .input-group-text { background:#eef2ff; border:1px solid #dbe2ff; color:#4154f1; border-radius:10px 0 0 10px; }
-    .filter-bar .form-select, .filter-bar .form-control { border:1px solid #dbe2ff; height:42px; font-size:14px; }
-    .filter-bar .form-select { border-radius:0 10px 10px 0; cursor:pointer; }
-    .filter-bar .form-control { border-radius:0 10px 10px 0; }
-    .filter-bar .form-select:focus, .filter-bar .form-control:focus { border-color:#4154f1; box-shadow:0 0 0 .2rem rgba(65,84,241,.15); }
-    .chip { display:inline-block; background:#eef2ff; color:#4154f1; border-radius:20px; padding:4px 12px; font-size:13px; font-weight:600; }
+    .sf-card { background:#fff; border-radius:14px; box-shadow:0 2px 12px rgba(0,0,0,.06); padding:18px 20px; margin-bottom:18px; }
+    .sf-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:14px; }
+    .sf-field label { display:block; font-size:12px; font-weight:600; color:#6b7280; text-transform:uppercase; letter-spacing:.4px; margin-bottom:6px; }
+    .sf-field select, .sf-field input[type=text] {
+        width:100%; height:44px; border-radius:8px; border:1px solid #dfe3ec;
+        background-color:#fff; padding:0 12px; font-size:14px; box-shadow:none;
+    }
+    .sf-field select:focus, .sf-field input:focus { outline:none; border-color:#4f46e5; box-shadow:0 0 0 3px rgba(79,70,229,.12); }
+    .sf-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px; }
+    .sf-actions .btn-search, .sf-actions .btn-clear {
+        height:44px; border-radius:8px; padding:0 22px; border:none; display:inline-flex; align-items:center; gap:6px; font-weight:600; text-decoration:none;
+    }
+    .sf-actions .btn-search { background:#4f46e5; color:#fff; }
+    .sf-actions .btn-search:hover { background:#4338ca; }
+    .sf-actions .btn-clear { background:#fff; color:#374151; border:1px solid #dfe3ec; }
+    .sf-actions .btn-clear:hover { background:#f3f4f6; color:#111827; }
+    .sf-actions .push { margin-left:auto; }
+    .top-actions a { height:44px; display:inline-flex; align-items:center; gap:6px; border-radius:8px; color:#fff !important; padding:0 18px; font-weight:600; text-decoration:none; }
+    .chip { display:inline-block; background:#eef2ff; color:#4f46e5; border-radius:20px; padding:6px 14px; font-size:13px; font-weight:600; }
     .chip.warn { background:#fff3cd; color:#946200; }
-    .chip.cur { background:#e8f7ee; color:#15803d; }
-    .btn-soft { height:38px; border-radius:10px; border:1px solid #e5e7eb; background:#fff; color:#374151; font-weight:600; padding:0 14px; display:inline-flex; align-items:center; text-decoration:none; }
-    .btn-soft:hover { background:#f3f4f6; color:#111827; }
-    .tag-sem { display:inline-block; background:#eef2ff; color:#4154f1; border-radius:8px; padding:2px 10px; font-size:13px; font-weight:600; white-space:nowrap; }
+    .chip.ok { background:#e8f7ee; color:#15803d; }
+    .tag-sem { display:inline-block; background:#eef2ff; color:#4f46e5; border-radius:8px; padding:2px 10px; font-size:13px; font-weight:600; white-space:nowrap; }
     .tag-score { display:inline-block; min-width:42px; text-align:center; border-radius:8px; padding:2px 10px; font-weight:700; background:#f3f4f6; }
     .tag-score.good { background:#e8f7ee; color:#15803d; }
     .tag-score.mid { background:#fff3cd; color:#946200; }
     .tag-score.bad { background:#fde8e8; color:#b91c1c; }
-    .pager { display:flex; gap:6px; justify-content:center; margin:18px 0 6px; flex-wrap:wrap; }
-    .pager a, .pager span { min-width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; border:1px solid #e5e7eb; background:#fff; color:#374151; text-decoration:none; font-weight:600; padding:0 10px; }
-    .pager span.active { background:#4154f1; color:#fff; border-color:#4154f1; }
-    .pager span.disabled { opacity:.4; }
 </style>
 
-<main id="main" class="main">
-    <div class="pagetitle">
-        <h2>Quản lý điểm</h2>
+<div class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+        <h2 class="mb-0">Quản lý điểm</h2>
+        <div class="top-actions d-flex" style="gap:10px">
+            <a class="btn-success" style="background:#22a55b" href="/Score/Create"><i class="fas fa-plus"></i> Nhập điểm</a>
+            <a style="background:#17a2b8" href="/Score/Summary"><i class="fas fa-table"></i> Bảng điểm tổng hợp</a>
+        </div>
     </div>
 
-    <p>
-        <a class="btn btn-success mb-3" asp-controller="Score" asp-action="Create" style="color:#fff !important;">
-            <i class="bi bi-file-earmark-text me-1"></i> Nhập điểm
-        </a>
-        <a class="btn btn-info mb-3" asp-controller="Score" asp-action="Summary" style="color:#fff !important;">
-            <i class="bi bi-table me-1"></i> Bảng điểm tổng hợp
-        </a>
-    </p>
+    @if (noSubject)
+    {
+        <div class="alert alert-warning">Tài khoản của bạn chưa được phân công môn nào nên chưa có điểm để hiển thị. Vui lòng liên hệ quản trị viên.</div>
+    }
 
-    <form method="get" action="/Admin/Score" class="filter-bar">
-        <div class="row g-3 align-items-end">
-            <div class="col-12 col-md-4 col-lg-2">
-                <label class="filter-label">Năm học</label>
-                <div class="input-group">
-                    <span class="input-group-text"><i class="bi bi-calendar3"></i></span>
-                    <select name="year" class="form-select"
-                            onchange="document.getElementById('scClass').value='0'; this.form.submit()">
-                        <option value="">Tất cả</option>
-                        @foreach (var y in years)
-                        {
-                            <option value="@y" selected="@(y == selYear)">@y</option>
-                        }
-                    </select>
-                </div>
+    <form method="get" action="/Score/Index" class="sf-card">
+        <div class="sf-grid">
+            <div class="sf-field">
+                <label>Năm học</label>
+                <select name="schoolYear" asp-items="@yearItems" onchange="this.form.submit()"></select>
             </div>
-
-            <div class="col-12 col-md-4 col-lg-2">
-                <label class="filter-label">Học kỳ</label>
-                <div class="input-group">
-                    <span class="input-group-text"><i class="bi bi-journal-bookmark"></i></span>
-                    <select name="semester" class="form-select" onchange="this.form.submit()">
-                        <option value="">Tất cả</option>
-                        <option value="Học kỳ 1" selected="@(selSem == "Học kỳ 1")">Học kỳ 1</option>
-                        <option value="Học kỳ 2" selected="@(selSem == "Học kỳ 2")">Học kỳ 2</option>
-                    </select>
-                </div>
+            <div class="sf-field">
+                <label>Học kỳ</label>
+                <select name="semesterId" asp-items="@semesterItems" onchange="this.form.submit()"></select>
             </div>
-
-            <div class="col-12 col-md-4 col-lg-2">
-                <label class="filter-label">Lớp</label>
-                <div class="input-group">
-                    <span class="input-group-text"><i class="bi bi-building"></i></span>
-                    <select name="classId" id="scClass" class="form-select" asp-items="@classItems" onchange="this.form.submit()"></select>
-                </div>
+            <div class="sf-field">
+                <label>Lớp</label>
+                <select name="classId" asp-items="@classItems" onchange="this.form.submit()"></select>
             </div>
-
-            <div class="col-12 col-md-4 col-lg-2">
-                <label class="filter-label">Môn học</label>
-                <div class="input-group">
-                    <span class="input-group-text"><i class="bi bi-book"></i></span>
-                    <select name="subjectId" class="form-select" asp-items="@subjectItems" onchange="this.form.submit()"></select>
-                </div>
+            <div class="sf-field">
+                <label>Môn học</label>
+                <select name="subjectId" asp-items="@subjectItems" onchange="this.form.submit()"></select>
             </div>
-
-            <div class="col-12 col-md-4 col-lg-2">
-                <label class="filter-label">Loại điểm</label>
-                <div class="input-group">
-                    <span class="input-group-text"><i class="bi bi-star"></i></span>
-                    <select name="scoreTypeId" class="form-select" asp-items="@typeItems" onchange="this.form.submit()"></select>
-                </div>
+            <div class="sf-field">
+                <label>Loại điểm</label>
+                <select name="scoreTypeId" asp-items="@typeItems" onchange="this.form.submit()"></select>
             </div>
-
-            <div class="col-12 col-md-4 col-lg-2">
-                <label class="filter-label">Học sinh</label>
-                <div class="input-group">
-                    <span class="input-group-text"><i class="bi bi-search"></i></span>
-                    <input type="text" name="keyword" value="@keyword" class="form-control" placeholder="Tên hoặc mã, nhấn Enter" />
-                </div>
+            <div class="sf-field">
+                <label>Học sinh</label>
+                <input type="text" name="keyword" value="@keyword" placeholder="Tên hoặc mã học sinh..." autocomplete="off" />
             </div>
         </div>
 
-        <div class="d-flex align-items-center flex-wrap gap-2 mt-3">
-            <span class="chip @(total == 0 ? "warn" : "")">@(filtering ? "Tìm thấy" : "Tổng cộng") @total điểm</span>
-            @if (!string.IsNullOrEmpty(selYear) || !string.IsNullOrEmpty(selSem))
+        <div class="sf-actions">
+            <button type="submit" class="btn-search"><i class="fas fa-search"></i> Tìm kiếm</button>
+            <a class="btn-clear" href="/Score/Index"><i class="fas fa-times-circle"></i> Xóa lọc</a>
+            <span class="chip @(total == 0 ? "warn" : "")">Tìm thấy @total điểm</span>
+            @if (!string.IsNullOrEmpty(selYear) || !string.IsNullOrEmpty(selSemester))
             {
-                <span class="chip cur">
-                    Đang xem: @(string.IsNullOrEmpty(selYear) ? "mọi năm" : selYear) -
-                    @(string.IsNullOrEmpty(selSem) ? "cả hai học kỳ" : selSem)
-                </span>
+                <span class="chip ok">Đang xem: @selYear@(string.IsNullOrEmpty(selSemester) ? "" : " · " + selSemester)</span>
             }
-            <a class="btn-soft ms-auto" href="/Admin/Score"><i class="bi bi-arrow-counterclockwise me-1"></i> Học kỳ hiện tại</a>
-            <a class="btn-soft" href="/Admin/Score?all=true"><i class="bi bi-list-ul me-1"></i> Xem tất cả</a>
+            <span class="push">
+                <a class="btn-clear" href="/Score/Index?all=true"><i class="fas fa-list"></i> Xem tất cả</a>
+            </span>
         </div>
     </form>
 
-    <div class="card recent-sales overflow-auto">
-        <div class="card-body mt-4">
-            <table class="table table-borderless">
-                <thead>
-                    <tr>
-                        <th>STT</th>
-                        <th>Mã HS</th>
-                        <th>Họ tên</th>
-                        <th>Lớp</th>
-                        <th>Môn học</th>
-                        <th>Học kỳ</th>
-                        <th>Loại điểm</th>
-                        <th class="text-center">Điểm</th>
-                        <th>Ghi chú</th>
-                        <th>Chức năng</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model)
-                    {
-                        var cls = item.ScoreValue >= 8 ? "good" : (item.ScoreValue >= 5 ? "mid" : "bad");
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
                         <tr>
-                            <th scope="row">@(stt++)</th>
-                            <td>@item.Student?.StudentCode</td>
-                            <td>@item.Student?.FullName</td>
-                            <td>
-                                @item.Student?.SchoolGradeClass?.ClassName
-                                <small class="text-muted">(@item.Student?.SchoolGradeClass?.SchoolYear)</small>
-                            </td>
-                            <td>@item.Subject?.SubjectName</td>
-                            <td><span class="tag-sem">@item.Semester?.SemesterName (@item.Semester?.SchoolYear)</span></td>
-                            <td>@item.ScoreType?.TypeName <small class="text-muted">(hệ số @item.ScoreType?.Coefficient)</small></td>
-                            <td class="text-center"><span class="tag-score @cls">@ScoreHelper.Fmt(item.ScoreValue)</span></td>
-                            <td>@item.Note</td>
-                            <td>
-                                <a asp-controller="Score" asp-action="Edit" asp-route-id="@item.ScoreID"
-                                   class="btn btn-primary btn-sm" style="color:#fff !important;">
-                                    <i class="bi bi-pencil-square" style="color:#fff !important;"></i> Sửa
-                                </a>
-                                <a asp-controller="Score" asp-action="Delete" asp-route-id="@item.ScoreID"
-                                   class="btn btn-danger btn-sm" style="color:#fff !important;">
-                                    <i class="bi bi-trash" style="color:#fff !important;"></i> Xóa
-                                </a>
-                            </td>
+                            <th>STT</th>
+                            <th>Mã HS</th>
+                            <th>Họ tên</th>
+                            <th>Lớp</th>
+                            <th>Môn học</th>
+                            <th>Học kỳ</th>
+                            <th>Loại điểm</th>
+                            <th class="text-center">Điểm</th>
+                            <th>Ghi chú</th>
+                            <th class="text-center">Chức năng</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
-
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            var cls = item.ScoreValue >= 8 ? "good" : (item.ScoreValue >= 5 ? "mid" : "bad");
+                            <tr>
+                                <td>@(stt++)</td>
+                                <td>@item.Student?.StudentCode</td>
+                                <td>@item.Student?.FullName</td>
+                                <td>@item.Student?.SchoolGradeClass?.ClassName</td>
+                                <td>@item.Subject?.SubjectName</td>
+                                <td><span class="tag-sem">@item.Semester?.SemesterName (@item.Semester?.SchoolYear)</span></td>
+                                <td>@item.ScoreType?.TypeName <small class="text-muted">(hệ số @item.ScoreType?.Coefficient)</small></td>
+                                <td class="text-center"><span class="tag-score @cls">@ScoreHelper.Fmt(item.ScoreValue)</span></td>
+                                <td>@item.Note</td>
+                                <td class="text-center">
+                                    <a href="/Score/Edit/@item.ScoreID" class="btn btn-primary btn-sm" title="Sửa" style="color:#fff !important;"><i class="fas fa-edit"></i></a>
+                                    <a href="/Score/Delete/@item.ScoreID" class="btn btn-danger btn-sm" title="Xóa" style="color:#fff !important;"><i class="fas fa-trash"></i></a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
             @if (!Model.Any())
             {
                 <p class="text-muted text-center my-3">Chưa có điểm nào phù hợp. Thử bấm "Xem tất cả" hoặc đổi bộ lọc.</p>
             }
-
-            @if (totalPages > 1)
-            {
-                <div class="pager">
-                    @if (page > 1) { <a href="@PageUrl(page - 1)">&laquo; Trước</a> }
-                    else { <span class="disabled">&laquo; Trước</span> }
-
-                    @for (int i = Math.Max(1, page - 2); i <= Math.Min(totalPages, page + 2); i++)
-                    {
-                        if (i == page) { <span class="active">@i</span> }
-                        else { <a href="@PageUrl(i)">@i</a> }
-                    }
-
-                    @if (page < totalPages) { <a href="@PageUrl(page + 1)">Sau &raquo;</a> }
-                    else { <span class="disabled">Sau &raquo;</span> }
-                </div>
-            }
         </div>
     </div>
-</main>
+</div>

@@ -21,6 +21,12 @@
     }
     else
     {
+        // Năm học suy ra từ danh sách học kỳ (Text có dạng "2026-2027 - Học kỳ 1")
+        var semList = ViewBag.SemesterList as List<SelectListItem> ?? new List<SelectListItem>();
+        var years = semList.Select(x => x.Text.Split(" - ")[0]).Distinct().OrderByDescending(y => y).ToList();
+        var curSem = semList.FirstOrDefault(x => x.Selected) ?? semList.FirstOrDefault();
+        string curYear = curSem != null ? curSem.Text.Split(" - ")[0] : "";
+
         <div class="card stu mb-3">
             <div class="card-body d-flex align-items-center flex-wrap">
                 <div class="mr-auto">
@@ -28,8 +34,15 @@
                     <span class="text-muted">Mã học sinh: @Model.StudentCode • Lớp @Model.ClassName</span>
                 </div>
                 <form method="get" action="/Student/Score/Index" class="form-inline">
-                    <label class="mr-2">Học kỳ</label>
-                    <select name="semesterId" class="form-control mr-2" asp-items="@((List<SelectListItem>)ViewBag.SemesterList)"></select>
+                    <label class="mr-2" for="yearSelect">Năm học</label>
+                    <select id="yearSelect" class="form-control mr-3">
+                        @foreach (var y in years)
+                        {
+                            <option value="@y" selected="@(y == curYear)">@y</option>
+                        }
+                    </select>
+                    <label class="mr-2" for="semesterSelect">Học kỳ</label>
+                    <select name="semesterId" id="semesterSelect" class="form-control mr-2" asp-items="@semList"></select>
                     <button type="submit" class="btn btn-primary">Xem</button>
                 </form>
             </div>
@@ -99,5 +112,34 @@
                 </div>
             </div>
         }
+
+        <script>
+            (function () {
+                var yearSel = document.getElementById('yearSelect');
+                var semSel = document.getElementById('semesterSelect');
+                if (!yearSel || !semSel) return;
+
+                // Giữ lại toàn bộ học kỳ, năm học tách từ text "2026-2027 - Học kỳ 1"
+                var all = Array.prototype.slice.call(semSel.options).map(function (o) {
+                    return { value: o.value, text: o.text, year: o.text.split(' - ')[0] };
+                });
+
+                function fill(year, keep) {
+                    semSel.innerHTML = '';
+                    all.forEach(function (o) {
+                        if (o.year === year) {
+                            var op = new Option(o.text, o.value);
+                            if (o.value === keep) op.selected = true;
+                            semSel.add(op);
+                        }
+                    });
+                    // Học kỳ đang chọn thuộc năm khác thì tự lấy học kỳ đầu của năm mới
+                    if (semSel.selectedIndex < 0 && semSel.options.length) semSel.selectedIndex = 0;
+                }
+
+                yearSel.addEventListener('change', function () { fill(yearSel.value, semSel.value); });
+                fill(yearSel.value, semSel.value);
+            })();
+        </script>
     }
 </main>

@@ -15,13 +15,43 @@ namespace aznews.Controllers
             _context = context;
         }
 
-        // TeacherID (bảng tblTeacher) của tài khoản giáo viên đang đăng nhập; chưa có hồ sơ thì để null
+        // ===== Giáo viên hiện tại & các môn được dạy =====
+
+        // TeacherID (bảng tblTeacher) của tài khoản giáo viên đang đăng nhập; chưa có hồ sơ thì null
         private int? CurrentTeacherId()
         {
             int uid = Functions.TeacherUserID;
             return _context.Teachers
-                .Where(predicate: t => t.TeacherUserID == uid).Select(t => (int?)t.TeacherID).FirstOrDefault();
+                .Where(t => t.TeacherUserID == uid)
+                .Select(t => (int?)t.TeacherID)
+                .FirstOrDefault();
         }
+
+        private List<int>? _mySubjectIds;
+
+        // Danh sách SubjectID mà giáo viên này được dạy.
+        private List<int> MySubjectIds => _mySubjectIds ??= LoadMySubjectIds();
+
+        // >>> CHỖ DUY NHẤT CẦN CHỈNH nếu tên bảng/cột khác (xem ghi chú trong câu trả lời) <<<
+        private List<int> LoadMySubjectIds()
+        {
+            int uid = Functions.TeacherUserID;
+
+            // Tên các môn giáo viên này được xếp trong thời khóa biểu
+            var names = _context.Timetables
+                .Where(x => x.TeacherUserID == uid)
+                .Select(x => x.SubjectName)
+                .Distinct()
+                .ToList();
+
+            // Đổi từ tên môn sang SubjectID để lọc điểm
+            return _context.Subjects
+                .Where(s => names.Contains(s.SubjectName))
+                .Select(s => s.SubjectID)
+                .ToList();
+        }
+
+        private bool CanManageSubject(int subjectId) => MySubjectIds.Contains(subjectId);
 
         // ===== Các danh sách cho ô chọn =====
         private List<SelectListItem> StudentItems(int? currentId = null)
@@ -42,10 +72,12 @@ namespace aznews.Controllers
             return list;
         }
 
+        // Chỉ các môn giáo viên được dạy (cộng môn hiện tại của điểm đang sửa)
         private List<SelectListItem> SubjectItems(int? currentId = null)
         {
+            var mine = MySubjectIds;
             var list = _context.Subjects
-                .Where(s => s.IsActive || s.SubjectID == currentId)
+                .Where(s => (s.IsActive && mine.Contains(s.SubjectID)) || s.SubjectID == currentId)
                 .OrderBy(s => s.SubjectName)
                 .Select(s => new SelectListItem { Text = s.SubjectName, Value = s.SubjectID.ToString() })
                 .ToList();
@@ -53,9 +85,26 @@ namespace aznews.Controllers
             return list;
         }
 
-        private List<SelectListItem> SemesterItems(string firstText)
+        private List<SelectListItem> YearItems(string firstText, string? selected)
         {
             var list = _context.Semesters
+                .Select(s => s.SchoolYear)
+                .Distinct()
+                .OrderByDescending(y => y)
+                .ToList()
+                .Select(y => new SelectListItem { Text = y, Value = y, Selected = y == selected })
+                .ToList();
+            list.Insert(0, new SelectListItem { Text = firstText, Value = "", Selected = string.IsNullOrEmpty(selected) });
+            return list;
+        }
+
+        private List<SelectListItem> SemesterItems(string firstText, string? schoolYear = null)
+        {
+            var q = _context.Semesters.AsQueryable();
+            if (!string.IsNullOrEmpty(schoolYear))
+                q = q.Where(s => s.SchoolYear == schoolYear);
+
+            var list = q
                 .OrderByDescending(s => s.SchoolYear).ThenBy(s => s.SemesterName)
                 .Select(s => new SelectListItem { Text = s.SchoolYear + " - " + s.SemesterName, Value = s.SemesterID.ToString() })
                 .ToList();
@@ -73,9 +122,13 @@ namespace aznews.Controllers
             return list;
         }
 
-        private List<SelectListItem> ClassItems(string firstText)
+        private List<SelectListItem> ClassItems(string firstText, string? schoolYear = null)
         {
-            var list = _context.SchoolGradeClasses
+            var q = _context.SchoolGradeClasses.AsQueryable();
+            if (!string.IsNullOrEmpty(schoolYear))
+                q = q.Where(c => c.SchoolYear == schoolYear);
+
+            var list = q
                 .OrderBy(c => c.SchoolYear).ThenBy(c => c.GradeName).ThenBy(c => c.ClassName)
                 .Select(c => new SelectListItem
                 {
@@ -101,25 +154,58 @@ namespace aznews.Controllers
         }
 
         // ===== READ: danh sách các đầu điểm (có lọc) =====
-        public IActionResult Index(int? classId, int? subjectId, int? semesterId, int? scoreTypeId, string? keyword)
+        public IActionResult Index(string? schoolYear, int? semesterId, int? classId, int? subjectId,
+                                   int? scoreTypeId, string? keyword, bool all = false)
         {
             if (!Functions.IsTeacherLogin())
                 return RedirectToAction("Index", "Login");
+
+            if (all)
+            {
+                // "Xem tất cả": bỏ mọi bộ lọc (vẫn chỉ trong phạm vi môn mình dạy)
+                schoolYear = null;
+                semesterId = classId = subjectId = scoreTypeId = null;
+                keyword = null;
+            }
+            else if (Request.Query.Count == 0)
+            {
+                // Vào trang lần đầu => mặc định năm học + học kỳ hiện tại
+                var cur = _context.Semesters.FirstOrDefault(s => s.IsCurrent);
+                if (cur != null)
+                {
+                    schoolYear = cur.SchoolYear;
+                    semesterId = cur.SemesterID;
+                }
+            }
+
+            // Đổi năm học thì học kỳ / lớp của năm cũ không còn hợp lệ
+            if (!string.IsNullOrEmpty(schoolYear))
+            {
+                if (semesterId > 0 && !_context.Semesters.Any(s => s.SemesterID == semesterId && s.SchoolYear == schoolYear))
+                    semesterId = 0;
+                if (classId > 0 && !_context.SchoolGradeClasses.Any(c => c.ID == classId && c.SchoolYear == schoolYear))
+                    classId = 0;
+            }
+
+            var mine = MySubjectIds;
 
             var q = _context.Scores
                 .Include(s => s.Student).ThenInclude(st => st!.SchoolGradeClass)
                 .Include(s => s.Subject)
                 .Include(s => s.Semester)
                 .Include(s => s.ScoreType)
+                .Where(s => mine.Contains(s.SubjectID))   // chỉ môn mình dạy
                 .AsQueryable();
 
-            if (classId.HasValue && classId > 0)
-                q = q.Where(s => s.Student!.ClassID == classId);
-            if (subjectId.HasValue && subjectId > 0)
-                q = q.Where(s => s.SubjectID == subjectId);
-            if (semesterId.HasValue && semesterId > 0)
+            if (!string.IsNullOrEmpty(schoolYear))
+                q = q.Where(s => s.Semester!.SchoolYear == schoolYear);
+            if (semesterId > 0)
                 q = q.Where(s => s.SemesterID == semesterId);
-            if (scoreTypeId.HasValue && scoreTypeId > 0)
+            if (classId > 0)
+                q = q.Where(s => s.Student!.ClassID == classId);
+            if (subjectId > 0)
+                q = q.Where(s => s.SubjectID == subjectId);
+            if (scoreTypeId > 0)
                 q = q.Where(s => s.ScoreTypeID == scoreTypeId);
             if (!string.IsNullOrWhiteSpace(keyword))
             {
@@ -134,20 +220,25 @@ namespace aznews.Controllers
                         .ThenBy(s => s.ScoreID)
                         .ToList();
 
-            var classFilter = ClassItems("--- Tất cả lớp ---");
-            var subjectFilter = SubjectItems(); subjectFilter[0].Text = "--- Tất cả môn ---";
-            var semesterFilter = SemesterItems("--- Tất cả học kỳ ---");
+            var yearFilter = YearItems("--- Tất cả năm học ---", schoolYear);
+            var semesterFilter = SemesterItems("--- Tất cả học kỳ ---", schoolYear);
+            var classFilter = ClassItems("--- Tất cả lớp ---", schoolYear);
+            var subjectFilter = SubjectItems();
+            subjectFilter[0].Text = "--- Tất cả môn của tôi ---";
             var typeFilter = ScoreTypeItems("--- Tất cả loại điểm ---");
+            MarkSelected(semesterFilter, semesterId);
             MarkSelected(classFilter, classId);
             MarkSelected(subjectFilter, subjectId);
-            MarkSelected(semesterFilter, semesterId);
             MarkSelected(typeFilter, scoreTypeId);
 
+            ViewBag.YearFilter = yearFilter;
+            ViewBag.SemesterFilter = semesterFilter;
             ViewBag.ClassFilter = classFilter;
             ViewBag.SubjectFilter = subjectFilter;
-            ViewBag.SemesterFilter = semesterFilter;
             ViewBag.TypeFilter = typeFilter;
             ViewBag.Keyword = keyword;
+            ViewBag.Total = list.Count;
+            ViewBag.NoSubject = mine.Count == 0;
 
             return View(list);
         }
@@ -174,6 +265,8 @@ namespace aznews.Controllers
 
             if (classId > 0 && semesterId > 0)
             {
+                var mine = MySubjectIds;
+
                 var students = _context.Students
                     .Where(s => s.ClassID == classId && s.IsActive)
                     .OrderBy(s => s.FullName).ToList();
@@ -181,7 +274,9 @@ namespace aznews.Controllers
 
                 var scores = _context.Scores
                     .Include(s => s.ScoreType)
-                    .Where(s => s.SemesterID == semesterId && studentIds.Contains(s.StudentID))
+                    .Where(s => s.SemesterID == semesterId
+                                && studentIds.Contains(s.StudentID)
+                                && mine.Contains(s.SubjectID))   // chỉ môn mình dạy
                     .ToList();
 
                 var subjectIds = scores.Select(s => s.SubjectID).Distinct().ToList();
@@ -268,6 +363,9 @@ namespace aznews.Controllers
             if (model == null)
                 return NotFound();
 
+            if (!CanManageSubject(model.SubjectID))
+                return RedirectToAction("Index");   // không phải môn mình dạy
+
             LoadLists(model);
             return View(model);
         }
@@ -286,6 +384,9 @@ namespace aznews.Controllers
                 var entity = _context.Scores.Find(model.ScoreID);
                 if (entity == null)
                     return NotFound();
+
+                if (!CanManageSubject(entity.SubjectID))
+                    return RedirectToAction("Index");
 
                 // Chỉ cập nhật các cột cho phép sửa (giữ nguyên TeacherID, CreatedDate)
                 entity.StudentID = model.StudentID;
@@ -322,6 +423,9 @@ namespace aznews.Controllers
             if (model == null)
                 return NotFound();
 
+            if (!CanManageSubject(model.SubjectID))
+                return RedirectToAction("Index");
+
             return View(model);
         }
 
@@ -335,6 +439,9 @@ namespace aznews.Controllers
             if (model == null)
                 return NotFound();
 
+            if (!CanManageSubject(model.SubjectID))
+                return RedirectToAction("Index");
+
             _context.Scores.Remove(model);
             _context.SaveChanges();
             return RedirectToAction("Index");
@@ -345,12 +452,26 @@ namespace aznews.Controllers
         {
             if (model.StudentID <= 0)
                 ModelState.AddModelError("StudentID", "Vui lòng chọn học sinh");
+            else if (!_context.Students.Any(s => s.StudentID == model.StudentID))
+                ModelState.AddModelError("StudentID", "Học sinh không tồn tại");
+
             if (model.SubjectID <= 0)
                 ModelState.AddModelError("SubjectID", "Vui lòng chọn môn học");
+            else if (!CanManageSubject(model.SubjectID))
+                ModelState.AddModelError("SubjectID", "Bạn không được phân công dạy môn này");
+
             if (model.SemesterID <= 0)
                 ModelState.AddModelError("SemesterID", "Vui lòng chọn học kỳ");
+            else if (!_context.Semesters.Any(s => s.SemesterID == model.SemesterID))
+                ModelState.AddModelError("SemesterID", "Học kỳ không tồn tại");
+
             if (model.ScoreTypeID <= 0)
                 ModelState.AddModelError("ScoreTypeID", "Vui lòng chọn loại điểm");
+            else if (!_context.ScoreTypes.Any(t => t.ScoreTypeID == model.ScoreTypeID))
+                ModelState.AddModelError("ScoreTypeID", "Loại điểm không tồn tại");
+
+            if (model.ScoreValue < 0 || model.ScoreValue > 10)
+                ModelState.AddModelError("ScoreValue", "Điểm phải nằm trong khoảng 0 – 10");
         }
     }
 }

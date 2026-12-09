@@ -1,39 +1,137 @@
 @model aznews.Models.tblScore
 @using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    var studentList = ViewBag.StudentList as List<SelectListItem> ?? new List<SelectListItem>();
+    var subjectList = ViewBag.SubjectList as List<SelectListItem> ?? new List<SelectListItem>();
+    var semesterList = ViewBag.SemesterList as List<SelectListItem> ?? new List<SelectListItem>();
+    var typeList = ViewBag.ScoreTypeList as List<SelectListItem> ?? new List<SelectListItem>();
 
-<div class="form-row">
-    <div class="form-group col-md-6">
-        <label>Học sinh</label>
-        <select asp-for="StudentID" class="form-control"
-                asp-items="@(new SelectList(ViewBag.StudentList, "Value", "Text"))"></select>
+    // Học sinh đang chọn (khi sửa điểm hoặc khi form báo lỗi và hiện lại)
+    var curStudent = studentList.FirstOrDefault(x => x.Value != "0" && x.Value == Model.StudentID.ToString());
+    string studentText = curStudent?.Text ?? "";
+
+    // Năm học suy ra từ danh sách học kỳ (Text có dạng "2026-2027 - Học kỳ 1")
+    var years = semesterList.Where(x => x.Value != "0")
+                            .Select(x => x.Text.Split(" - ")[0])
+                            .Distinct()
+                            .OrderByDescending(y => y)
+                            .ToList();
+    var curSemester = semesterList.FirstOrDefault(x => x.Value != "0" && x.Value == Model.SemesterID.ToString());
+    string curYear = curSemester != null ? curSemester.Text.Split(" - ")[0] : "";
+}
+
+<input type="hidden" asp-for="ScoreID" />
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label class="form-label" for="studentSearch">Học sinh</label>
+        <input type="text" id="studentSearch" class="form-control" list="studentOptions"
+               value="@studentText" placeholder="Gõ mã hoặc tên học sinh để tìm..." autocomplete="off" />
+        <datalist id="studentOptions">
+            @foreach (var s in studentList.Where(x => x.Value != "0"))
+            {
+                <option value="@s.Text" data-id="@s.Value"></option>
+            }
+        </datalist>
+        <input type="hidden" asp-for="StudentID" />
         <span asp-validation-for="StudentID" class="text-danger"></span>
     </div>
-    <div class="form-group col-md-6">
-        <label>Môn học</label>
-        <select asp-for="SubjectID" class="form-control"
-                asp-items="@(new SelectList(ViewBag.SubjectList, "Value", "Text"))"></select>
+    <div class="col-md-6 mb-3">
+        <label class="form-label" asp-for="SubjectID">Môn học</label>
+        <select asp-for="SubjectID" asp-items="@subjectList" class="form-control"></select>
         <span asp-validation-for="SubjectID" class="text-danger"></span>
     </div>
-    <div class="form-group col-md-4">
-        <label>Học kỳ</label>
-        <select asp-for="SemesterID" class="form-control"
-                asp-items="@(new SelectList(ViewBag.SemesterList, "Value", "Text"))"></select>
+</div>
+
+<div class="row">
+    <div class="col-md-3 mb-3">
+        <label class="form-label" for="yearSelect">Năm học</label>
+        <select id="yearSelect" class="form-control">
+            <option value="">--- Chọn năm học ---</option>
+            @foreach (var y in years)
+            {
+                <option value="@y" selected="@(y == curYear)">@y</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3 mb-3">
+        <label class="form-label" asp-for="SemesterID">Học kỳ</label>
+        <select asp-for="SemesterID" asp-items="@semesterList" class="form-control"></select>
         <span asp-validation-for="SemesterID" class="text-danger"></span>
     </div>
-    <div class="form-group col-md-4">
-        <label>Loại điểm</label>
-        <select asp-for="ScoreTypeID" class="form-control"
-                asp-items="@(new SelectList(ViewBag.ScoreTypeList, "Value", "Text"))"></select>
+    <div class="col-md-3 mb-3">
+        <label class="form-label" asp-for="ScoreTypeID">Loại điểm</label>
+        <select asp-for="ScoreTypeID" asp-items="@typeList" class="form-control"></select>
         <span asp-validation-for="ScoreTypeID" class="text-danger"></span>
     </div>
-    <div class="form-group col-md-4">
-        <label>Điểm (0 - 10)</label>
-        <input type="number" step="0.01" min="0" max="10" required class="form-control" asp-for="ScoreValue">
+    <div class="col-md-3 mb-3">
+        <label class="form-label" asp-for="ScoreValue">Điểm (0 - 10)</label>
+        <input asp-for="ScoreValue" type="number" step="any" min="0" max="10" class="form-control" />
         <span asp-validation-for="ScoreValue" class="text-danger"></span>
     </div>
-    <div class="form-group col-md-12">
-        <label>Ghi chú</label>
-        <input type="text" class="form-control" maxlength="255" asp-for="Note" placeholder="Ghi chú (không bắt buộc)...">
-        <span asp-validation-for="Note" class="text-danger"></span>
-    </div>
 </div>
+
+<div class="mb-3">
+    <label class="form-label" asp-for="Note">Ghi chú</label>
+    <input asp-for="Note" class="form-control" placeholder="Ghi chú (không bắt buộc)..." />
+    <span asp-validation-for="Note" class="text-danger"></span>
+</div>
+
+<script>
+    (function () {
+        // ===== Học sinh: gõ để tìm, chọn thì gán StudentID =====
+        var input = document.getElementById('studentSearch');
+        var hidden = document.getElementById('StudentID');
+        var options = Array.prototype.slice.call(document.querySelectorAll('#studentOptions option'));
+
+        function findExact(text) {
+            for (var i = 0; i < options.length; i++)
+                if (options[i].value === text) return options[i];
+            return null;
+        }
+
+        function sync() {
+            var text = input.value.trim();
+            var hit = findExact(text);
+
+            // Không khớp hẳn: nếu chỉ có đúng 1 học sinh chứa chuỗi vừa gõ (vd mã HS008) thì tự điền
+            if (!hit && text) {
+                var q = text.toLowerCase();
+                var found = options.filter(function (o) { return o.value.toLowerCase().indexOf(q) !== -1; });
+                if (found.length === 1) { hit = found[0]; input.value = hit.value; }
+            }
+            hidden.value = hit ? hit.getAttribute('data-id') : '0';
+        }
+
+        input.addEventListener('input', function () {
+            var hit = findExact(input.value.trim());
+            hidden.value = hit ? hit.getAttribute('data-id') : '0';
+        });
+        input.addEventListener('change', sync);
+        if (input.form) input.form.addEventListener("submit", sync);
+
+        // ===== Năm học -> lọc Học kỳ =====
+        var yearSel = document.getElementById('yearSelect');
+        var semSel = document.getElementById('SemesterID');
+        var allSemesters = Array.prototype.slice.call(semSel.options).map(function (o) {
+            return { value: o.value, text: o.text, year: o.text.split(' - ')[0] };
+        });
+
+        function fillSemesters(year) {
+            var keep = semSel.value;
+            semSel.innerHTML = '';
+            allSemesters.forEach(function (o) {
+                if (o.value === '0' || !year || o.year === year) {
+                    var op = new Option(o.text, o.value);
+                    if (o.value === keep) op.selected = true;
+                    semSel.add(op);
+                }
+            });
+            // Học kỳ đang chọn thuộc năm khác thì quay về "Chọn học kỳ"
+            if (semSel.value !== keep) semSel.value = '0';
+        }
+
+        yearSel.addEventListener('change', function () { fillSemesters(yearSel.value); });
+        fillSemesters(yearSel.value);
+    })();
+</script>

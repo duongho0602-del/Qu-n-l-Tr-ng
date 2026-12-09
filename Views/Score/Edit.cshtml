@@ -7,7 +7,6 @@
     <div class="card">
         <div class="card-body">
             <form method="post" asp-controller="Score" asp-action="Edit">
-                <input type="hidden" asp-for="ScoreID" />
                 <partial name="_ScoreFields" model="Model" />
                 <a class="btn btn-light" asp-controller="Score" asp-action="Index">← Quay lại</a>
                 <button type="submit" class="btn btn-primary">Cập nhật</button>
