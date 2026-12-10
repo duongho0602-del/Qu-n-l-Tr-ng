@@ -5,6 +5,11 @@
 @{
     Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
     int stt = 1;
+
+    var years = ViewBag.Years as List<string> ?? new List<string>();
+    string curYear = ViewBag.Year as string ?? "";
+    var semesterItems = ViewBag.SemesterFilter as List<SelectListItem> ?? new List<SelectListItem>();
+    var classItems = ViewBag.ClassFilter as List<SelectListItem> ?? new List<SelectListItem>();
 }
 
 <main id="main" class="main">
@@ -20,19 +25,30 @@
 
     <div class="card mb-3">
         <div class="card-body pt-3">
-            <form method="get" asp-area="Admin" asp-controller="Score" asp-action="Summary" class="row g-2 align-items-end">
-                <div class="col-md-4">
-                    <label class="form-label">Lớp</label>
-                    <select name="classId" class="form-select" asp-items="@((List<SelectListItem>)ViewBag.ClassFilter)"></select>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Học kỳ</label>
-                    <select name="semesterId" class="form-select" asp-items="@((List<SelectListItem>)ViewBag.SemesterFilter)"></select>
-                </div>
-                <div class="col-md-4">
-                    <button type="submit" class="btn btn-primary" style="color: #ffffff !important;">
-                        <i class="bi bi-search"></i> Xem bảng điểm
-                    </button>
+            <form method="get" id="summaryForm" asp-area="Admin" asp-controller="Score" asp-action="Summary">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label" for="yearSelect">Năm học</label>
+                        <select name="year" id="yearSelect" class="form-control">
+                            @foreach (var y in years)
+                            {
+                                <option value="@y" selected="@(y == curYear)">@y</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label" for="semesterSelect">Học kỳ</label>
+                        <select name="semesterId" id="semesterSelect" class="form-control" asp-items="@semesterItems"></select>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label" for="classSelect">Lớp</label>
+                        <select name="classId" id="classSelect" class="form-control" asp-items="@classItems"></select>
+                    </div>
+                    <div class="col-md-3 mb-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary" style="color: #ffffff !important;">
+                            <i class="bi bi-search"></i> Xem bảng điểm
+                        </button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -40,7 +56,7 @@
 
     @if (Model.ClassId == 0 || Model.SemesterId == 0)
     {
-        <div class="alert alert-info">Hãy chọn lớp và học kỳ để xem bảng điểm.</div>
+        <div class="alert alert-info">Hãy chọn năm học, học kỳ và lớp để xem bảng điểm.</div>
     }
     else if (Model.Rows.Count == 0)
     {
@@ -93,3 +109,13 @@
         </div>
     }
 </main>
+
+<script>
+    // Đổi năm học => danh sách học kỳ và lớp đổi theo, nên tải lại trang với năm mới
+    // (học kỳ và lớp về 0 để controller tự chọn học kỳ đầu của năm)
+    document.getElementById('yearSelect').addEventListener('change', function () {
+        document.getElementById('semesterSelect').innerHTML = '<option value="0"></option>';
+        document.getElementById('classSelect').innerHTML = '<option value="0"></option>';
+        document.getElementById('summaryForm').submit();
+    });
+</script>

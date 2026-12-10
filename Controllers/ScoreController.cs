@@ -32,7 +32,6 @@ namespace aznews.Controllers
         // Danh sách SubjectID mà giáo viên này được dạy.
         private List<int> MySubjectIds => _mySubjectIds ??= LoadMySubjectIds();
 
-        // >>> CHỖ DUY NHẤT CẦN CHỈNH nếu tên bảng/cột khác (xem ghi chú trong câu trả lời) <<<
         private List<int> LoadMySubjectIds()
         {
             int uid = Functions.TeacherUserID;
@@ -243,21 +242,42 @@ namespace aznews.Controllers
             return View(list);
         }
 
-        // ===== Bảng điểm tổng hợp theo lớp + học kỳ =====
+        // ===== Bảng điểm tổng hợp: Năm học -> Học kỳ -> Lớp =====
         // Điểm TB môn = SUM(điểm × hệ số) / SUM(hệ số)  (giống view vw_SubjectAverage)
         // Điểm TB chung = trung bình các điểm TB môn   (giống view vw_SemesterAverage)
-        public IActionResult Summary(int? classId, int? semesterId)
+        public IActionResult Summary(string? schoolYear, int? classId, int? semesterId)
         {
             if (!Functions.IsTeacherLogin())
                 return RedirectToAction("Index", "Login");
 
+            // Mặc định: học kỳ hiện hành
             if (!semesterId.HasValue || semesterId == 0)
                 semesterId = _context.Semesters.Where(s => s.IsCurrent).Select(s => (int?)s.SemesterID).FirstOrDefault();
 
-            var classFilter = ClassItems("--- Chọn lớp ---");
-            var semesterFilter = SemesterItems("--- Chọn học kỳ ---");
-            MarkSelected(classFilter, classId);
+            // Năm học suy ra từ học kỳ nếu chưa chọn
+            var semObj = _context.Semesters.FirstOrDefault(s => s.SemesterID == semesterId);
+            if (string.IsNullOrEmpty(schoolYear)) schoolYear = semObj?.SchoolYear;
+
+            // Học kỳ thuộc năm đã chọn
+            var semesterFilter = _context.Semesters
+                .Where(s => s.SchoolYear == schoolYear)
+                .OrderBy(s => s.SemesterName)
+                .Select(s => new SelectListItem { Text = s.SemesterName, Value = s.SemesterID.ToString() })
+                .ToList();
+            // Học kỳ đang chọn không thuộc năm này thì lấy học kỳ đầu của năm
+            if (!semesterFilter.Any(x => x.Value == (semesterId ?? 0).ToString()) && semesterFilter.Count > 0)
+                semesterId = int.Parse(semesterFilter[0].Value);
             MarkSelected(semesterFilter, semesterId);
+
+            // Lớp thuộc năm đã chọn (lớp của năm khác thì bỏ chọn)
+            if (classId > 0 && !_context.SchoolGradeClasses.Any(c => c.ID == classId && c.SchoolYear == schoolYear))
+                classId = 0;
+            var classFilter = ClassItems("--- Chọn lớp ---", schoolYear);
+            MarkSelected(classFilter, classId);
+
+            ViewBag.Years = _context.Semesters.Where(s => s.SchoolYear != null)
+                                .Select(s => s.SchoolYear!).Distinct().OrderByDescending(x => x).ToList();
+            ViewBag.Year = schoolYear;
             ViewBag.ClassFilter = classFilter;
             ViewBag.SemesterFilter = semesterFilter;
 

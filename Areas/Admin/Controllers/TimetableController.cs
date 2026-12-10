@@ -36,10 +36,33 @@ namespace aznews.Areas.Admin.Controllers
                    ?? _context.Semesters.OrderByDescending(s => s.SemesterID).Select(s => (int?)s.SemesterID).FirstOrDefault();
         }
 
+        // Năm học của một học kỳ
+        private string? YearOf(int? semId)
+        {
+            if (semId == null) return null;
+            return _context.Semesters.Where(s => s.SemesterID == semId)
+                                     .Select(s => s.SchoolYear).FirstOrDefault();
+        }
+
+        // Các lớp thuộc năm học của học kỳ đang chọn (tránh hiện trùng tên lớp của các năm khác).
+        // alwaysIncludeId: luôn giữ lớp này trong danh sách (dùng khi sửa một tiết cũ).
+        private List<tblSchoolGradeClass> ClassesOfYear(int? semId, bool activeOnly = false, int? alwaysIncludeId = null)
+        {
+            var year = YearOf(semId);
+            var q = _context.SchoolGradeClasses.AsQueryable();
+            if (activeOnly) q = q.Where(c => c.IsActive);
+            if (!string.IsNullOrEmpty(year))
+                q = q.Where(c => c.SchoolYear == year || c.ID == alwaysIncludeId);
+            return q.OrderBy(c => c.GradeName).ThenBy(c => c.ClassName).ToList();
+        }
+
         private void LoadDropdowns(tblTimetable? model = null)
         {
+            // Dữ liệu cho form thêm tay (chỉ tính các tiết của học kỳ đang chọn)
+            int? semId = model?.SemesterID ?? CurrentSemId();
+
             ViewBag.Classes = new SelectList(
-                _context.SchoolGradeClasses.ToList(), "ID", "ClassName", model?.ClassID);
+                ClassesOfYear(semId, alwaysIncludeId: model?.ClassID), "ID", "ClassName", model?.ClassID);
 
             ViewBag.Teachers = new SelectList(
                 _context.TeacherUsers.ToList(), "TeacherUserID", "TeacherUserName", model?.TeacherUserID);
@@ -55,8 +78,6 @@ namespace aznews.Areas.Admin.Controllers
                 Enumerable.Range(1, 10).Select(i => new { Value = i, Text = "Tiết " + i }),
                 "Value", "Text", model?.Period);
 
-            // Dữ liệu cho form thêm tay (chỉ tính các tiết của học kỳ đang chọn)
-            int? semId = model?.SemesterID ?? CurrentSemId();
             var clsNames = _context.SchoolGradeClasses.ToDictionary(c => c.ID, c => c.ClassName ?? "");
             var slots = _context.Timetables
                 .Where(t => t.IsActive != false && (semId == null || t.SemesterID == semId)).ToList()
@@ -95,7 +116,7 @@ namespace aznews.Areas.Admin.Controllers
 
             var list = query.OrderBy(t => t.ClassID).ThenBy(t => t.DayOfWeek).ThenBy(t => t.Period).ToList();
 
-            ViewBag.Classes = new SelectList(_context.SchoolGradeClasses.ToList(), "ID", "ClassName", classId);
+            ViewBag.Classes = new SelectList(ClassesOfYear(semId), "ID", "ClassName", classId);
             ViewBag.ClassDict = _context.SchoolGradeClasses.ToDictionary(c => c.ID, c => c.ClassName ?? "");
             ViewBag.TeacherDict = _context.TeacherUsers.ToDictionary(t => t.TeacherUserID, t => t.TeacherUserName ?? "");
             return View(list);
@@ -105,11 +126,12 @@ namespace aznews.Areas.Admin.Controllers
         public IActionResult Preview(int? classId, string? teacher)
         {
             int? semId = CurrentSemId();
-            var classes = _context.SchoolGradeClasses
-                .Where(c => c.IsActive)
-                .OrderBy(c => c.GradeName).ThenBy(c => c.ClassName)
-                .ToList();
-            var clsNames = classes.ToDictionary(c => c.ID, c => c.ClassName ?? "");
+
+            // Chỉ các lớp đang hoạt động thuộc năm học của học kỳ đang chọn
+            var classes = ClassesOfYear(semId, activeOnly: true);
+
+            // Tên lớp lấy từ tất cả lớp để ô trong bảng của giáo viên luôn hiện đúng tên
+            var clsNames = _context.SchoolGradeClasses.ToDictionary(c => c.ID, c => c.ClassName ?? "");
 
             var profiles = _context.Teachers.ToList()
                 .Where(t => t.TeacherUserID != null)
@@ -155,7 +177,9 @@ namespace aznews.Areas.Admin.Controllers
                 return View(tl);
             }
 
-            classId ??= classes.FirstOrDefault()?.ID;
+            // Lớp được chọn không thuộc năm học đang xem (ví dụ link cũ) thì lấy lớp đầu tiên
+            if (classId == null || !classes.Any(c => c.ID == classId))
+                classId = classes.FirstOrDefault()?.ID;
             ViewBag.Mode = "class";
             ViewBag.Classes = new SelectList(classes, "ID", "ClassName", classId);
             ViewBag.Title = "lớp " + (classes.FirstOrDefault(c => c.ID == classId)?.ClassName ?? "");

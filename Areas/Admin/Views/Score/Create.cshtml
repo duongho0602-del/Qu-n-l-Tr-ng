@@ -1,21 +1,144 @@
 @model aznews.Models.tblScore
+@using Microsoft.AspNetCore.Mvc.Rendering
 @{
     Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+
+    var students = ViewBag.StudentList as List<SelectListItem> ?? new List<SelectListItem>();
+    var subjects = ViewBag.SubjectList as List<SelectListItem> ?? new List<SelectListItem>();
+    var semesters = ViewBag.SemesterList as List<SelectListItem> ?? new List<SelectListItem>();
+    var types = ViewBag.ScoreTypeList as List<SelectListItem> ?? new List<SelectListItem>();
+
+    // Năm học lấy từ chữ "2026-2027 - Học kỳ 1"
+    var years = semesters.Where(s => s.Value != "0" && s.Text.Contains(" - "))
+                         .Select(s => s.Text.Split(" - ")[0]).Distinct().OrderByDescending(y => y).ToList();
+    var curSem = semesters.FirstOrDefault(s => s.Value == Model.SemesterID.ToString());
+    string curYear = curSem != null && curSem.Text.Contains(" - ") ? curSem.Text.Split(" - ")[0] : (years.FirstOrDefault() ?? "");
+    var curStudent = students.FirstOrDefault(s => s.Value == Model.StudentID.ToString() && s.Value != "0");
 }
 
+<style>
+    .sc-card { background:#fff; border-radius:14px; box-shadow:0 2px 12px rgba(0,0,0,.06); padding:24px; }
+    .sc-grid { display:grid; gap:16px; }
+    .sc-row2 { grid-template-columns: 1fr 1fr; }
+    .sc-row4 { grid-template-columns: repeat(4, 1fr); }
+    @@media (max-width: 900px) { .sc-row2, .sc-row4 { grid-template-columns: 1fr; } }
+    .sc-f label { display:block; font-weight:600; margin-bottom:6px; }
+    .sc-f select, .sc-f input[type=text], .sc-f input[type=number] {
+        width:100%; height:44px; border-radius:8px; border:1px solid #dfe3ec;
+        background:#fff; padding:0 12px; font-size:14px; box-shadow:none;
+    }
+    .sc-f select:focus, .sc-f input:focus { outline:none; border-color:#4154f1; box-shadow:0 0 0 3px rgba(65,84,241,.12); }
+    .sc-actions { display:flex; gap:10px; margin-top:20px; }
+    .sc-actions .btn { height:44px; display:inline-flex; align-items:center; gap:6px; border-radius:8px; padding:0 20px; font-weight:600; color:#fff !important; }
+</style>
+
 <main id="main" class="main">
-    <div class="pagetitle">
+    <div class="pagetitle mb-3">
         <h2>Nhập điểm</h2>
+        <p class="text-muted mb-0">Chọn học sinh, môn học, học kỳ, loại điểm rồi nhập điểm.</p>
     </div>
-    <div class="container shadow p-5">
-        <form method="post" asp-area="Admin" asp-controller="Score" asp-action="Create">
-            <partial name="_ScoreFields" model="Model" />
-            <a asp-area="Admin" asp-controller="Score" asp-action="Index" class="btn btn-lg btn-warning p-2">
+
+    <form method="post" asp-area="Admin" asp-controller="Score" asp-action="Create" class="sc-card">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+        <div class="sc-grid sc-row2 mb-3">
+            <div class="sc-f">
+                <label>Học sinh</label>
+                <input type="text" id="stuText" list="stuList" autocomplete="off"
+                       placeholder="Gõ mã hoặc tên học sinh để tìm..." value="@(curStudent?.Text)" />
+                <datalist id="stuList">
+                    @foreach (var s in students.Where(x => x.Value != "0"))
+                    {
+                        <option value="@s.Text" data-id="@s.Value"></option>
+                    }
+                </datalist>
+                <input type="hidden" id="StudentID" name="StudentID" value="@Model.StudentID" />
+                <span asp-validation-for="StudentID" class="text-danger"></span>
+            </div>
+            <div class="sc-f">
+                <label>Môn học</label>
+                <select name="SubjectID" asp-items="@subjects"></select>
+                <span asp-validation-for="SubjectID" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="sc-grid sc-row4 mb-3">
+            <div class="sc-f">
+                <label>Năm học</label>
+                <select id="yearSel">
+                    @foreach (var y in years)
+                    {
+                        <option value="@y" selected="@(y == curYear)">@y</option>
+                    }
+                </select>
+            </div>
+            <div class="sc-f">
+                <label>Học kỳ</label>
+                <select id="SemesterID" name="SemesterID">
+                    @foreach (var s in semesters)
+                    {
+                        <option value="@s.Value" data-year="@(s.Text.Contains(" - ") ? s.Text.Split(" - ")[0] : "")"
+                                selected="@(s.Value == Model.SemesterID.ToString())">@s.Text</option>
+                    }
+                </select>
+                <span asp-validation-for="SemesterID" class="text-danger"></span>
+            </div>
+            <div class="sc-f">
+                <label>Loại điểm</label>
+                <select name="ScoreTypeID" asp-items="@types"></select>
+                <span asp-validation-for="ScoreTypeID" class="text-danger"></span>
+            </div>
+            <div class="sc-f">
+                <label>Điểm (0 - 10)</label>
+                <input type="number" name="ScoreValue" step="0.01" min="0" max="10" value="@Model.ScoreValue" />
+                <span asp-validation-for="ScoreValue" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="sc-f">
+            <label>Ghi chú</label>
+            <input type="text" name="Note" value="@Model.Note" placeholder="Ghi chú (không bắt buộc)..." />
+        </div>
+
+        <div class="sc-actions">
+            <a asp-area="Admin" asp-controller="Score" asp-action="Index" class="btn btn-warning">
                 <i class="bi bi-arrow-left-circle"></i> Quay lại
             </a>
-            <button type="submit" class="btn btn-lg btn-primary p-2">
-                <i class="bi bi-file-plus-fill"></i> Lưu điểm
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-lg"></i> Lưu điểm
             </button>
-        </form>
-    </div>
+        </div>
+    </form>
 </main>
+
+<script>
+    (function () {
+        var stuText = document.getElementById('stuText');
+        var stuId = document.getElementById('StudentID');
+        var opts = document.querySelectorAll('#stuList option');
+
+        // Gõ/chọn học sinh trong gợi ý -> điền StudentID
+        stuText.addEventListener('input', function () {
+            stuId.value = '0';
+            opts.forEach(function (o) {
+                if (o.value === stuText.value) stuId.value = o.getAttribute('data-id');
+            });
+        });
+
+        // Đổi năm học -> chỉ hiện các học kỳ của năm đó
+        var yearSel = document.getElementById('yearSel');
+        var semSel = document.getElementById('SemesterID');
+        function filterSem() {
+            var y = yearSel.value, first = null;
+            Array.prototype.forEach.call(semSel.options, function (o) {
+                var ok = o.value === '0' || o.getAttribute('data-year') === y;
+                o.hidden = !ok; o.disabled = !ok;
+                if (ok && o.value !== '0' && !first) first = o;
+            });
+            var cur = semSel.options[semSel.selectedIndex];
+            if (!cur || cur.disabled) { if (first) semSel.value = first.value; }
+        }
+        yearSel.addEventListener('change', function () { semSel.value = '0'; filterSem(); });
+        filterSem();
+    })();
+</script>
