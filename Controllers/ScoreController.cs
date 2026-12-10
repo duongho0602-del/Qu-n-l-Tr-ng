@@ -38,16 +38,18 @@ namespace aznews.Controllers
 
             // Tên các môn giáo viên này được xếp trong thời khóa biểu
             var names = _context.Timetables
-                .Where(x => x.TeacherUserID == uid)
-                .Select(x => x.SubjectName)
+                .Where(x => x.TeacherUserID == uid && x.SubjectName != null)
+                .Select(x => x.SubjectName!)
                 .Distinct()
                 .ToList();
 
             // Đổi từ tên môn sang SubjectID để lọc điểm
+#pragma warning disable CS8604 // Possible null reference argument.
             return _context.Subjects
                 .Where(s => names.Contains(s.SubjectName))
                 .Select(s => s.SubjectID)
                 .ToList();
+#pragma warning restore CS8604 // Possible null reference argument.
         }
 
         private bool CanManageSubject(int subjectId) => MySubjectIds.Contains(subjectId);
